@@ -63,11 +63,23 @@ aeo channel indexing <channel-id> --enabled true --backfill
 
 ## /aeo channel delete
 
-Delete a non-primary channel. Primary channels cannot be deleted.
+Delete (archive) a channel. Auto-publish, indexing, schedules and pending jobs
+stop; articles and their URLs stay. The last live channel of a kind cannot be
+deleted (`LAST_CHANNEL`), and a channel with publishing still running is refused
+until it finishes (`CHANNEL_WORK_IN_PROGRESS`). Deleting the primary channel
+promotes another one.
 
 ```bash
 aeo channel delete <channel-id>
 ```
+
+**Deleting the managed-site channel (`type: managed`, `*.aeolo.site` or the
+customer's CNAME host) also takes the site down**: the address stops loading
+and any bound customer host is released. Tell the user this and get explicit
+confirmation before running it. The site goes down first, then the channel is
+archived; if running work blocks the archive, the site stays down and the
+channel remains, so run the delete again once the work finishes. To stop
+serving the site but keep the channel, use `aeo site remove` instead.
 
 ## /aeo channel connect
 
