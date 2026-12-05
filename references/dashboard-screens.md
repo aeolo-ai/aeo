@@ -75,7 +75,7 @@ Each command below reads or changes one dashboard screen through the same route 
 
 ## competitors — Competitor ranking and playbooks
 
-- `aeo competitors list` — Competitor ranking with playbook status (active/archived).
+- `aeo competitors list` — Ranking of the websites AI answers cited (news media, directories and other brands' sites alike, by kind), with playbook status (active/archived). These are sites to learn from or get placed on, not the brand's competitors: for which brands AI names instead of this one, read `visibility insights --lens sov`.
 - `aeo competitors show <competitorKey>` — One competitor's insights (what they publish and where they win).
 - `aeo competitors learning <competitorKey>` — Stored cross-article learning for one competitor (never generated on read).
 - `aeo competitors activate <competitorKey>` — Activate a competitor playbook. _(write)_
@@ -84,6 +84,9 @@ Each command below reads or changes one dashboard screen through the same route 
 - `aeo competitors merges` — Competitor merge groups (names merged into one brand), revision and rebuild job.
 - `aeo competitors merge --input-json '{"checkId":"…","memberKeys":["a","b"],"representativeKey":"a","expectedRevision":N}'` — Merge competitor names into one brand, as the rankings card. _(write)_
 - `aeo competitors unmerge <mergeId> --expected-revision N` — Undo a competitor merge. _(write)_
+- `aeo competitors blocklist` — Excluded competitor names for this domain (brand_name_blocklist) and rebuild status.
+- `aeo competitors block --input-json '{"displayName":"Doctors"}'` — Exclude a non-brand or unwanted competitor name from visibility rankings and future extraction. _(write)_
+- `aeo competitors unblock <nameKey>` — Restore an excluded competitor name back into rankings. _(write)_
 - `aeo competitors track --input-json '{"name":"…","domain":"example.com"}'` — Track a competitor for comparison (the comparison picker's add). _(write)_
 - `aeo competitors tracked` — Tracked competitors as the comparison picker lists them.
 
@@ -232,10 +235,16 @@ Each command below reads or changes one dashboard screen through the same route 
 
 ## index — Sitemap submit and IndexNow key
 
-- `aeo index sitemap submit [--channel-id <id>]` — Submit the sitemap to Google Search Console for one site. _(external)_
+- `aeo index sitemap status [--channel-id <id>]` — Read Search Console connection and sitemap submission status for a site.
+- `aeo index sitemap submit [--channel-id <id>]` — Submit the sitemap to Google Search Console for one site (sitemap ping only — does NOT perform per-URL manual Request Indexing). _(external)_
 - `aeo index indexnow key --key <key> [--channel-id <id>]` — Adopt the IndexNow key a site already serves (as the Indexing screen's key step). _(write)_
-- `aeo index indexnow submit [--channel-id <id>]` — Send a site's article URLs to IndexNow now (any site, managed ones included). _(external)_
+- `aeo index indexnow submit [--channel-id <id>]` — Send a site's article URLs to IndexNow now (Bing/Naver/Yandex only — Google ignores IndexNow; does NOT replace GSC manual URL indexing). _(external)_
+- `aeo index trend [--channel-id <id>] [--days <days>]` — Macro indexing trend (daily channel snapshots) and de-indexing health evaluation.
 - `aeo index status [--query channelId=…&statuses=0]` — The Indexing screen's scope status: connection, sitemap linked in robots, on-read sitemap reconcile.
+
+## index-status — Search engine setup site probe (robots, sitemap, llms, IndexNow key)
+
+- `aeo index-status probe [--channel-id <id>] [--refresh true]` — Probe robots.txt, sitemap.xml, llms.txt, and self-served IndexNow key status for a site.
 
 ## sources — Source library: channels, documents, suggestions, Drive
 
@@ -282,6 +291,11 @@ Each command below reads or changes one dashboard screen through the same route 
 ## domain setup — Brand setup steps
 
 - `aeo domain setup publish-skip` — Skip the publish step of brand setup (connect a destination later). _(write)_
+
+## domain onboarding-check — Free comped first visibility check
+
+- `aeo domain onboarding-check` — Check the status of this brand's free one-time comped onboarding visibility check.
+- `aeo domain onboarding-check start --input-json '{"requestId":"<uuid>","promptIds":["<30 prompt uuids>"]}'` — Start the brand's free one-time comped first visibility check for 30 prompts (uses the comp token, never paid credits). _(write)_
 
 ## domain onboarding-channel — Brand setup destination
 
@@ -372,13 +386,20 @@ Each command below reads or changes one dashboard screen through the same route 
 
 - `aeo report check <checkId>` — The stored report for one visibility check (reads the stored copy; does not generate).
 
-## report saved — Saved AI-written reports
-
-- `aeo report saved [<sessionId>]` — Saved AI-written reports; with an id, open one.
-
 ## report opportunities — Visibility × Search Console opportunities
 
 - `aeo report opportunities [--limit 20]` — Opportunities that cross AI visibility with Search Console (the traffic report's gap-first list).
+
+## discover — Discover AI-search research sessions and shareable HTML/PDF reports
+
+- `aeo discover sessions` — List Discover AI-search research sessions for this domain with credit budget state and shareable HTML/PDF report links.
+- `aeo discover session <sessionId> [--section summary|prompts|competitors|citations|demand|audits|raw_sample]` — Read one Discover research session's stored findings, scores, demand data, URL audits, and shareable report links.
+
+## chat — Shareable conversation links (HTML + on-demand PDF)
+
+- `aeo chat shares [--thread-id <id>]` — List public share links created for agent conversations in this domain (with share URLs and PDF download links).
+- `aeo chat share <threadId> [--title <text>] [--locale ko|en] [--expires-days 7|30|90] [--include-discover true|false]` — Publish a conversation (and attached Discover research evidence) as a frozen public HTML link with on-demand PDF download. Confirm before sharing. _(external)_
+- `aeo chat unshare <shareId>` — Revoke a shared conversation link immediately so future visits return 404. _(write)_
 
 ## prompts deleted — Deleted and untracked prompts
 
@@ -400,9 +421,21 @@ Each command below reads or changes one dashboard screen through the same route 
 
 - `aeo prompts experiments [<jobId>] [--prompt-id <id>]` — Prompt experiment runs and their results (when experiments are on for this brand).
 
-## visibility atlas-products — Atlas product assignment
+## prompts candidates — Dashboard screen
 
-- `aeo visibility atlas-products --country <code> --concern-id <id>` — Which catalog products Atlas assigns to a concern in a country (staff and Atlas pilot brands, as on screen).
+- `aeo prompts candidates` — Candidate prompts: not measured weekly, no tracked-prompt slot, runnable individually. Includes the tracked quota. Same data and rules as the dashboard screen.
+
+## prompts candidate-add — Dashboard screen
+
+- `aeo prompts candidate-add --input-json <json>` — Add candidate prompts: {"prompts":[{"prompt":"...","language?":"ko","regions?":["KR"]}]}. Existing text comes back in `skipped`. Write each as a sentence a person would type, one concern per prompt. _(write)_
+
+## prompts candidate-promote — Dashboard screen
+
+- `aeo prompts candidate-promote --input-json <json>` — Move candidates into the weekly measured set: {"ids":["<promptId>"]}. Fails whole with TRACKED_PROMPT_LIMIT when the plan limit would be exceeded. Show the count and confirm first. _(write)_
+
+## prompts candidate-demote — Dashboard screen
+
+- `aeo prompts candidate-demote --input-json <json>` — 보관: move measured prompts back to candidates instead of deleting them: {"ids":["<promptId>"]}. They leave the weekly run and free their slot; past results stay; candidate-promote brings them back. _(write)_
 
 ## traffic ai-impressions — Collect Google AI impressions
 
@@ -715,6 +748,19 @@ Each command below reads or changes one dashboard screen through the same route 
 
 - `aeo agent voice` — How the agent speaks to this user: language and tone.
 - `aeo agent voice set --lang ko|en [--tone "…"]` — Change the agent's language and tone for this user (also re-languages existing agent rooms). _(write)_
+
+## leads — Agency lead visibility reports
+
+- `aeo leads runs` — Recent agency lead visibility reports across all domains of this team owner.
+- `aeo leads run <runId>` — One agency lead visibility report with prompt adoption, engine breakdown and competitor mentions (team-scoped across owner domains).
+- `aeo leads drafts` — Saved agency lead drafts shared across all domains and teammates of this workspace owner.
+- `aeo leads draft save --input-json '{"brandDomain":"…","brandName":"…"}'` — Create or update a team-scoped agency lead draft keyed by prospect domain. _(write)_
+- `aeo leads draft delete <brandDomain>` — Delete a saved team-scoped agency lead draft by prospect domain. _(write)_
+- `aeo leads prompts --input-json '{"brandName":"…","brandDomain":"…","language":"ko"}'` — Generate temporary buyer prompts for an agency lead prospect without saving to brand_prompts. _(write)_
+- `aeo leads create --input-json '{"brandName":"…","brandDomain":"…","prompts":[…],"engines":[…],"region":"KR"}'` — Run an agency lead visibility report shared under the workspace owner's team (bills credits to the workspace owner, 3 queries per credit). _(execute)_
+- `aeo leads run delete <runId>` — Delete an agency lead visibility report owned by this team. _(write)_
+- `aeo leads claim-status --brand-domain <domain>` — Check whether an agency lead domain is already claimed and whether workspace domain slots allow claiming.
+- `aeo leads claim --input-json '{"brandDomain":"…","brandName":"…"}'` — Formally claim an agency lead prospect as a tracked domain in this workspace (enforces domain slot caps). _(write)_
 
 ## Not reachable on purpose
 

@@ -96,7 +96,6 @@ Each read below returns what one part of the dashboard's AI search tab shows, th
 | Our pages AI cited, per prompt × engine | `aeo visibility own-citations` |
 | Citation performance: AI citations per published article | `aeo traffic citations [--days 60]` |
 | One prompt's answers per engine (text, brands, searches, citations) | `aeo prompts results <promptId> [--full]` |
-| Atlas (staff and Atlas pilot brands only) | `aeo visibility atlas`, `aeo visibility atlas-opportunity --market <code>` |
 
 Tone on a prompt is a per-answer model judgment that changes when the same question is asked again. Quote the sample counts with it, and never present tone as a score; it is not part of the GEO score.
 

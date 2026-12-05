@@ -132,10 +132,11 @@ The rationale names the evidence, so you can audit the pick rather than trust it
 Self-named queries ("is <brand> good for X") are excluded: winning one proves
 nothing about whether AI can discover the brand.
 
-It returns nothing in two cases — the domain has no tracked prompts at all (add
-some with `aeo prompts add` or `aeo prompts generate`), or every ranked theme
-already has a recent article. The second is a real answer: nothing new is worth
-writing right now.
+It returns nothing in two cases — the domain has no tracked prompts at all (use
+`aeo topics candidates` + `aeo topics create` + `aeo topics prompts` when Topics exist, or
+`aeo prompts portfolio` / `aeo prompts add`; avoid bare `prompts generate` on a populated
+set), or every ranked theme already has a recent article. The second is a real answer: nothing
+new is worth writing right now.
 
 ### Step 2: Decide what to write
 
@@ -209,9 +210,7 @@ Verify deployment succeeded. Note the published URL.
 the loop never closed for those channels, and the blog article is now the whole deliverable. Do
 not draft, import, approve, or publish channel posts.
 
-Instead, finish the cycle on the article itself: get it indexed — `aeo channel indexing <id> --enabled true`
-for IndexNow, or the GSC flow in [gsc-indexing.md](gsc-indexing.md) — then let the weekly loop
-measure whether it earned citations.
+Instead, finish the cycle on the article itself: verify crawlability/SSR and trigger discovery — `aeo channel indexing <id> --enabled true` pings IndexNow for **Bing/ChatGPT/Naver/Yandex** (Google ignores IndexNow; use the manual GSC URL Inspection flow in [gsc-indexing.md](gsc-indexing.md), ~10 URLs/property/day) — then evaluate citation impact on a 28-day+ repeated-measurement horizon.
 
 ### Step 7: Log what you did
 
@@ -265,9 +264,11 @@ Compare this week vs last week across three dimensions:
 - High impressions + low CTR → meta description or title needs work
 
 **Engine-specific patterns:**
-- ChatGPT weak → need more structured, encyclopedic content (avg 2800 words)
-- Gemini weak → need better Schema markup (FAQ, HowTo, Article JSON-LD)
-- Perplexity weak → need more niche expertise content, recent dates
+- **ChatGPT weak** → Check `OAI-SearchBot`/`ChatGPT-User` SSR access, Bing indexing + IndexNow submission (used by Bing/Copilot/OpenAI search lanes alongside Google top SERP overlap), Shopify/OpenAI merchant product feeds, and independent third-party editorial/comparison corroboration.
+- **Google AIO / AI Mode weak** → Check `Googlebot` crawl/index gate (distinct from `Google-Extended`, which controls Gemini model training opt-out only — never grounding), Google Merchant Center price/stock parity for commerce queries, YouTube reviews/walkthroughs, and authentic Reddit/community discussions.
+- **Perplexity weak** → Check `PerplexityBot` access, Sonar freshness/recency decay via substantive factual/data updates (never fake date-bumping), inline multi-source citation clarity, and authentic practitioner forum corroboration.
+- **Claude weak** → Check `ClaudeBot`/`Claude-SearchBot` & Brave Search indexability plus crisp, well-structured third-party authoritative references.
+*(Do not prescribe fixed ~2,800-word lengths, bulk FAQ/HowTo JSON-LD, or `llms.txt` to raise citations; when curating or auditing tracked prompts, never bulk-overwrite existing active cohorts and briefly explain why non-brand SoV excludes branded/ultra-short queries and preserves denominator comparability.)*
 
 ### Step 3: Adjust strategy
 
@@ -384,7 +385,7 @@ Don't escalate for routine issues you can handle yourself. The user trusts you t
 
 2. **Every piece is an AI-citable unit.** Write self-contained blocks of 2-3 sentences that directly answer a query. AI engines extract these as citations.
 
-3. **Links are the most important signal.** Inline citations and cross-links between hub and spoke articles — this is how AI engines build authority graphs.
+3. **Evidence clarity & third-party corroboration outweigh link-count recipes.** Write self-contained, verified decision-ready blocks anchored in primary facts, honest fit/non-fit boundaries, and clean `Organization`/`Product`/`Offer`/`sameAs` disambiguation, while building earned third-party corroboration across distinct authoritative publications. Internal hub-spoke linking aids navigation and crawl discovery, but outbound/internal link counts by themselves do not drive AI citations.
 
 4. **Consistency beats intensity.** 3 articles/week for 6 months beats 20 articles in one week then nothing. AI engines reward sustained publishing.
 

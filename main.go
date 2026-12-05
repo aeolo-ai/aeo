@@ -20,7 +20,7 @@ import (
 	"time"
 )
 
-var version = "2.3.51"
+var version = "2.3.52"
 
 const segmentPauseDeprecatedMessage = "Tag-level pause is deprecated. Tags are metadata/filtering only. Use prompt status (tracked or untracked) to control measurement."
 

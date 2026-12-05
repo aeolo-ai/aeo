@@ -76,7 +76,7 @@ Clears stored credentials.
 aeo domain setup
 ```
 
-Returns a 7-item checklist. **The same list the dashboard's Brand Setup screen
+Returns a 6-item checklist. **The same list the dashboard's Brand Setup screen
 renders** — one definition, two renderers, so the two surfaces can never
 disagree about the same brand.
 
@@ -86,18 +86,17 @@ disagree about the same brand.
 | 2 | Market & language | `aeo domain brand update --markets ko-KR,en-US` |
 | 3 | Topics | `aeo topics candidates` → `aeo topics create` |
 | 4 | Prompts | `aeo topics prompts` |
-| 5 | First visibility check | `aeo visibility check run` |
-| 6 | Google (property selected) | `aeo integrations google set --ga4-property <id> --gsc-site <url>` |
-| 7 | Somewhere to publish | `aeo channel add --url <site>` |
+| 5 | First visibility check | `aeo domain onboarding-check start` (free comp, 30 prompts) or `aeo visibility check run` |
+| 6 | Somewhere to publish | `aeo channel add --url <site>` (or `aeo domain setup publish-skip`) |
 
 **Every ⬜ row carries the exact command that clears it.** Run the hint, then
 re-read `aeo domain setup` to confirm the row flipped. If a row does not flip,
 say so — do not run the same hint again in a loop.
 
-A "Next" section lists Drive and content strategy. Those are real but do NOT
-count toward completion: they are not what stands between a new brand and its
-first article, and counting them would leave every healthy brand permanently
-short of done.
+A "Next" section lists Google (property selected) and content strategy. Those
+are real but do NOT count toward the 6/6 completion gate (except Google if you
+pick the primary-site onboarding path without `googleDeferred: true` or
+`publish-skip`).
 
 If the header says **⏳ Still analyzing the site**, the `domain add` crawl is
 still building the brand understanding. Wait a minute and re-run rather than
@@ -200,13 +199,31 @@ is the onboarding step.
 ### 5. First visibility check
 
 ```bash
+# Free one-time comped first check (when 30 tracked prompts exist and token is unspent):
+aeo domain onboarding-check
+aeo domain onboarding-check start --input-json '{"requestId":"<uuid>","promptIds":["<30 prompt uuids>"]}'
+
+# Or standard credit-metered check:
 aeo visibility check run                 # then:
 aeo visibility check poll <jobId>
 ```
 
-Credit-metered. Needs at least one tracked prompt and a set market.
+Needs at least one tracked prompt and a set market.
 
-### 6. Google
+### 6. Somewhere to publish
+
+```bash
+aeo channel add --url <site>
+# or connect/create managed site, or explicitly defer:
+aeo domain setup publish-skip
+```
+
+Wider than "a push integration": a `custom` channel publishes by pull. See
+[channels.md](channels.md).
+
+## Next (Optional for completion, required for traffic & strategy)
+
+### Google
 
 ```bash
 aeo integrations google status           # connected? property selected?
@@ -222,16 +239,7 @@ The OAuth grant itself needs a browser. If `status` reports not connected, ask
 the user to connect Google in the dashboard on Traffic (`/traffic-analysis`) or at
 `/connect/google?domain=<domain id>`; you cannot do it from here.
 
-### 7. Somewhere to publish
-
-```bash
-aeo channel add --url <site>
-```
-
-Wider than "a push integration": a `custom` channel publishes by pull. See
-[channels.md](channels.md).
-
-## After 7/7
+## After 6/6
 
 Only then start the loops — daily content and the weekly report. A loop started
 on a half-set-up brand measures a market nobody chose and writes against an
@@ -239,6 +247,6 @@ empty topic set.
 
 ## Inspect completion without the browser
 
-`aeo domain setup --format json` reads the same server state as the onboarding page: seven required tasks in `onboarding`, optional tasks in `next`, and `done` / `total`. `strategy` contains `saved`, `source` (`content_strategy`), the canonical `manifest`, and `updatedAt`. An empty strategy row is not saved. `competitorCandidates` counts guest-snapshot candidates independently of saved strategy.
+`aeo domain setup --format json` reads the same server state as the onboarding page: six required tasks in `onboarding`, optional tasks in `next`, and `done` / `total`. `strategy` contains `saved`, `source` (`content_strategy`), the canonical `manifest`, and `updatedAt`. An empty strategy row is not saved. `competitorCandidates` counts guest-snapshot candidates independently of saved strategy.
 
 Strategy and connector guidance stay available in onboarding but viewing or leaving those screens does not complete a task. Strategy is optional and uses the saved document rather than browser history. Google still requires a selected property/site; starting OAuth alone is not evidence of that selection. Use `aeo integrations google status` for connection details.

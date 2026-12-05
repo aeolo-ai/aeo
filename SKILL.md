@@ -77,11 +77,11 @@ Run the full GEO cycle — brand setup → daily content → weekly review. See 
 
 | Workflow | When | What |
 |----------|------|------|
-| **Onboarding** | New brand, first setup | Assess setup → auto-fill what you can → guide user for OAuth/permissions → verify 7/7 |
+| **Onboarding** | New brand, first setup | Assess setup → auto-fill what you can → guide user for OAuth/permissions → verify 6/6 |
 | **Daily Content** | Every day (cron or manual) | Pick topic from priority queue → write → deploy → request indexing (channel-post distribution is retired) |
 | **Weekly Report** | Every week (cron or manual) | Visibility check → performance analysis → strategy adjustment → report to user |
 
-Start with `aeo domain setup` — a 7-item checklist (family & aliases, market, topics, prompts, first check, Google, somewhere to publish) plus a "Next" section that does NOT count toward completion. Every ⬜ row carries the exact command that clears it; run the hint, then re-read the list. Install/auth and the per-step walkthrough are in [setup.md](references/setup.md); don't start the loops until all 7 are done.
+Start with `aeo domain setup` — a 6-item checklist (family & aliases, market, topics, prompts, first check, somewhere to publish) plus a "Next" section (Google, content strategy) that does NOT count toward completion. Every ⬜ row carries the exact command that clears it; run the hint, then re-read the list. Install/auth and the per-step walkthrough are in [setup.md](references/setup.md); don't start the loops until all 6 are done. Use `aeo domain onboarding-check start` for the one-time free comped check (30 prompts) and `aeo domain setup publish-skip` to defer channel connection.
 
 ---
 
@@ -129,3 +129,10 @@ Fields: `--command` (required), `--status-code`, `--response-body` (≤2000 char
 ### Saved report sharing
 
 `aeo report share [-d <brand>] [--month YYYY-MM | --start YYYY-MM-DD --end YYYY-MM-DD] [--time-zone Asia/Seoul] [--expires 7|30|90|never] [--layout <preset-id>]` issues a secret link using the same cards, charts and layout as Reports (latest period and default layout unless specified; 30-day expiry). No HTML required, no implicit report generation. Anyone holding the URL can read it. Issue only on user request; never send it to recipients implicitly. `report snapshot --html ...` remains available for caller-rendered exports.
+
+`aeo report pdf [--month YYYY-MM | --start YYYY-MM-DD --end YYYY-MM-DD] [--time-zone Asia/Seoul] [--layout <preset-id>]` renders the stored Reports view to an A4 PDF via the server Playwright engine (SHA-256 cached) and returns a 1-hour signed download URL. For completed agency lead runs, use `aeo leads pdf <runId> [--locale ko|en]`. For self-contained custom HTML, use `aeo pdf render --input-json '{"html":"…","filename":"report.pdf"}'`.
+
+### External Agent Integration (Wake Webhooks & A2A)
+
+- **MCP wake listener**: On full MCP (`https://mcp.aeolo.io/mcp`), register a public HTTPS listener via `aeo_thread_webhook` (target a specific `threadId` or `*` for all threads on the domain). Wake pings send IDs only (`{ event, reason, domainId, threadId, turnId, ts }`); pull new messages with `aeo_thread_read` and reply with `aeo_ask`.
+- **A2A protocol & Thread REST**: External A2A peers discover `/.well-known/agent.json`, call `POST /a2a` (`message/send`, `message/stream`, `tasks/get`, `tasks/pushNotificationConfig/set`), or use REST endpoints `/a2a/threads` and `/a2a/webhooks` with the same Bearer token. Guide: `https://docs.aeolo.io/mcp/a2a-and-webhooks`.

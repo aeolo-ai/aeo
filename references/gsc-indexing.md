@@ -171,4 +171,6 @@ click("닫기")
 
 ## Rate Limits
 
-Google Search Console 일일 색인 요청 할당량: 보통 ~200건/일. 제한 에러 발생 시 중단하고 유저에게 안내.
+- **Google Search Console 수동 색인 요청(UI 전용):** Google에는 일반 URL 대상 개별 색인 요청 API가 없습니다(Google Indexing API는 공식적으로 **`JobPosting` / `BroadcastEvent` 구조화 마크업 페이지 전용**). GSC 웹 UI 「색인 생성 요청」의 실질 일일 한도는 보통 **속성당 하루 ~10건(10 URLs/property/day)** 수준입니다(구 자료의 ~200건/일 표기는 오기). 한도 도달 시 수익성·비교 핵심 페이지 우선순위로 큐잉하고 중단 후 유저에게 안내하세요.
+- **IndexNow 분리 원칙:** **Google은 IndexNow를 무시합니다.** `indexnow` 제출은 Bing·Naver·Yandex(및 Bing 계열 AI 검색) 발견용이므로 Google 색인 요청을 대체하지 못합니다.
+- **사이트맵 역할:** 사이트맵 제출(`sitemap.xml`)은 전체 URL 발견과 상태 모니터링용이며, 수동 우선 색인 요청과 별개 레인으로 병행합니다.
