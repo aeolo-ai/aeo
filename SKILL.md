@@ -29,7 +29,7 @@ Read and write live Aeolo data across the full GEO execution cycle.
 
 ## Command Index
 
-Names only, on purpose: flags, credit costs, sharp edges, and output contracts live in the linked reference — **read it before executing anything** — and `aeo <noun> --help` prints the canonical flags. Commands marked † are agent-only workflows (no bare CLI verb; see Communication Rules).
+Names only, on purpose: flags, credit costs, sharp edges, and output contracts live in the linked reference — **read it before executing anything** — and `aeo <noun> --help` prints the canonical flags. `aeo help <what you want to do>` searches every command by what it does; a command no search returns does not exist. Commands marked † are agent-only workflows (no bare CLI verb; see Communication Rules).
 
 > **Aliases** (legacy spellings work on every surface: the CLI handles them or forwards them to the router; prefer canonical forms in new examples): `diagnose` = `visibility`/`audit` · `measure` = `metrics` · `account` = `billing`/`whoami` · `publish` mirrors `content deploy|redeploy|preview`. Noun-first plurals (`posts`, `channels`) and legacy verbs (`brand update`) route too.
 
