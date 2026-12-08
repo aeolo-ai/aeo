@@ -204,6 +204,7 @@ Each command below reads or changes one dashboard screen through the same route 
 
 - `aeo site host` — The managed site's custom host binding and its DNS/verify state.
 - `aeo site host preflight --host <host>` — Check whether a host can be bound (DNS, conflicts).
+- `aeo site host connect-guide [--host <host>]` — Start here to connect the customer's own domain or subdomain to the managed site. Finds where the domain's DNS is hosted (nameservers → Gabia, Cafe24, Whois, Cloudflare, GoDaddy, Route 53 …), the exact record to add (CNAME, or A for a root) shaped for that provider's form, the provider's click path, the rules (add only, never edit existing records; done = public DNS), and the next commands (bind → add the record in the Desktop browser with approval → poll `site host`). Without --host it proposes the bound host or pages.<domain>. Read-only.
 - `aeo site host bind --host <host> [--mode path]` — Bind a custom host to the managed site. _(write)_
 - `aeo site host verify-path --article-path <path>` — Verify a path-mode host serves our articles at the given path.
 - `aeo site host unbind` — Remove the managed site's custom host. _(write)_
