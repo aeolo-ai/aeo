@@ -522,6 +522,37 @@ func runSilent(path, method string, body []byte, domainID string) {
 	}
 }
 
+// liftLeadingDomainFlag takes a global `-d/--domain <id>` that sits in front of
+// the command off argv and returns it separately. Dispatch reads args[0] as the
+// noun, so `aeo -d X content update <id> --patch ...` used to land on the
+// default case and go to the server router raw: every local step was skipped
+// (--file read and base64, --body-file, the --patch confirmation and its
+// patches body), and the server rejected input that works with -d after the
+// command (2026-12-09). Commands receive the id through domainID either way.
+func liftLeadingDomainFlag(args []string) ([]string, string) {
+	domain := ""
+	for len(args) > 0 {
+		name, value, inline := strings.Cut(args[0], "=")
+		if name != "-d" && name != "--domain" {
+			break
+		}
+		if inline {
+			if value == "" {
+				break
+			}
+			domain = value
+			args = args[1:]
+			continue
+		}
+		if len(args) < 2 || args[1] == "" || strings.HasPrefix(args[1], "-") {
+			break
+		}
+		domain = args[1]
+		args = args[2:]
+	}
+	return args, domain
+}
+
 func findFlag(args []string, names ...string) string {
 	for i, arg := range args {
 		for _, name := range names {
@@ -1819,13 +1850,16 @@ func runPublishCommand(args []string, domainID string) {
 }
 
 func main() {
-	args := normalizeContentApprovalArgs(os.Args[1:])
+	args, leadingDomain := liftLeadingDomainFlag(normalizeContentApprovalArgs(os.Args[1:]))
 	if len(args) == 0 {
 		fmt.Print(usage)
 		return
 	}
 
 	domainID := findFlag(args, "-d", "--domain")
+	if domainID == "" {
+		domainID = leadingDomain
+	}
 	cmd := args[0]
 	if cmd != "update" && cmd != "help" && cmd != "--help" && !wantsHelp(args) {
 		defer checkLatestVersion()
