@@ -13,8 +13,8 @@ func TestLiftLeadingDomainFlag(t *testing.T) {
 		domain string
 	}{
 		{"short flag", []string{"-d", "dom", "content", "update", "c1", "--patch", "a>>>b"}, []string{"content", "update", "c1", "--patch", "a>>>b"}, "dom"},
-		{"long flag", []string{"--domain", "dom", "image", "upload", "--file", "x.png"}, []string{"image", "upload", "--file", "x.png"}, "dom"},
-		{"inline", []string{"--domain=dom", "image", "upload"}, []string{"image", "upload"}, "dom"},
+		{"long flag", []string{"--domain", "dom", "images", "upload", "--file", "x.png"}, []string{"images", "upload", "--file", "x.png"}, "dom"},
+		{"inline", []string{"--domain=dom", "images", "upload"}, []string{"images", "upload"}, "dom"},
 		{"trailing flag untouched", []string{"content", "get", "c1", "-d", "dom"}, []string{"content", "get", "c1", "-d", "dom"}, ""},
 		{"missing value left for the caller", []string{"-d"}, []string{"-d"}, ""},
 		{"flag as value left for the caller", []string{"-d", "--help"}, []string{"-d", "--help"}, ""},

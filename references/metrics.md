@@ -1,24 +1,22 @@
-# aeo measure / metrics — Article & Site Performance
+# aeo traffic — Article & Site Performance
 
 Track deployed article performance and site-level search traffic via Google Analytics (GA4) and Google Search Console (GSC).
 
-> **Canonical noun is `measure`; `metrics` is an accepted alias.** `metrics article <id>` = `measure content <id>`. The examples below use the `metrics` alias. Failure diagnostics are `aeo diag report` (see the bottom of this file).
->
-> **Retired 2026-11-03:** `measure overview` / `metrics overview`, `measure traffic` / `metrics traffic` / `diagnose traffic`, and `measure visibility`. The spellings still answer, with `traffic pages`, `traffic search-console` and `visibility insights` respectively. Call those directly.
+> **Canonical noun is `traffic`** (`traffic pages`, `traffic search-console`, `traffic article <id>`). Failure diagnostics are `aeo diag report` (see the bottom of this file).
 
 ## Prerequisites
 
-- Domain must have Google Analytics and/or Search Console connected and a property/site selected (connect in Traffic, `/traffic-analysis`, or `/connect/google?domain=<id>`; select with `aeo integrations google set`, see [setup.md](setup.md))
+- Domain must have Google Analytics and/or Search Console connected and a property/site selected (connect in Traffic, `/traffic-analysis`, or `/connect/google?domain=<id>`; select with `aeo sites google set`, see [setup.md](setup.md))
 - Articles must be deployed (`deploy_status = 'deployed'`) with a `published_url`
 
 ## Commands
 
 For every published page with GA4 and Search Console numbers, use `aeo traffic pages --published-only true`. For site-level queries, pages, countries and devices, use `aeo traffic search-console` (both below).
 
-### `aeo metrics article <contentId>`
+### `aeo traffic article <contentId>`
 
 ```bash
-aeo metrics article <contentId> [-d <domainId>]
+aeo traffic article <contentId> [-d <domainId>]
 ```
 
 Detailed stats for a single article:
@@ -76,7 +74,7 @@ GA4 detail, journey and event reports are built by a background job, as on the s
 aeo diag report --command "<cmd>" [--status-code <code>] [--response-body <text>] [--context "<one sentence>"]
 ```
 
-Submit command-execution diagnostics when a command fails. Required flag: `--command`. Optional: `--status-code`, `--response-body`, `--context`. Legacy spellings `aeo report` and `aeo measure report` reach the same command. Not the same as `report snapshot`, which creates a shareable report link.
+Submit command-execution diagnostics when a command fails. Required flag: `--command`. Optional: `--status-code`, `--response-body`, `--context`. Not the same as `aeo reports snapshot`, which creates a shareable report link.
 
 ## Connector API
 

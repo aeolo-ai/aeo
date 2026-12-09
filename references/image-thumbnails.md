@@ -2,9 +2,9 @@
 
 A blog cover is produced by **generating candidates and picking one**, not by describing a picture and hoping. The brand's own visual style guide steers the look; a catalog product, when there is one, is carried in as a *subject* the model must reproduce rather than invent.
 
-> **Cost**: every rendered candidate is 5 credits (`image generate`, `image swap` alike). `--sweep 4` is 20 credits. Failed renders are refunded. Tier gate: `content-create` (Starter+). `image upload`, `image gallery`, and `products` are open to any member with edit access.
+> **Cost**: every rendered candidate is 5 credits (`images generate`, `images swap` alike). `--sweep 4` is 20 credits. Failed renders are refunded. Tier gate: `content-create` (Starter+). `images upload`, `images gallery`, and `brand products` are open to any member with edit access.
 >
-> **Size gate, every path**: images must be **≤25 megapixels** (Shopify's article-attachment limit). Enforced at `image upload`, `content update --thumbnail-url`, and on generated output. Oversized returns `IMAGE_TOO_LARGE` (HTTP 422) with the dimensions. Resize with `sips -Z 4800 <in> --out <out>`.
+> **Size gate, every path**: images must be **≤25 megapixels** (Shopify's article-attachment limit). Enforced at `images upload`, `content update --thumbnail-url`, and on generated output. Oversized returns `IMAGE_TOO_LARGE` (HTTP 422) with the dimensions. Resize with `sips -Z 4800 <in> --out <out>`.
 
 ---
 
@@ -12,19 +12,19 @@ A blog cover is produced by **generating candidates and picking one**, not by de
 
 | You have | Use |
 |---|---|
-| An article and a brand style guide | `image generate --brand-style --sweep N` |
+| An article and a brand style guide | `images generate --brand-style --sweep N` |
 | …and the article is about a catalog product | add `--product <id> --subject-policy ambient` |
-| An article and nothing else to say about the shot | `image generate --recommend <contentId>` — the server writes the scene from the article's own visual brief |
-| A finished image already (own photoshoot, Drive, downloaded) | `image upload --file <path> --content <id>` |
+| An article and nothing else to say about the shot | `images generate --recommend <contentId>` — the server writes the scene from the article's own visual brief |
+| A finished image already (own photoshoot, Drive, downloaded) | `images upload --file <path> --content <id>` |
 | A public image URL | `content update <id> --thumbnail-url <url>` |
-| A clean standalone product cut **and** a scene with a hand holding a same-shaped object | `image swap` (see below — narrow, and it fails loudly when the packshot is a box) |
+| A clean standalone product cut **and** a scene with a hand holding a same-shaped object | `images swap` (see below — narrow, and it fails loudly when the packshot is a box) |
 
 ---
 
 ## Step 0 — read the visual style guide first
 
 ```bash
-aeo strategy visual
+aeo images style
 ```
 
 **This is the only channel brand knowledge has into image generation.** When it is empty, `--brand-style` has nothing to apply and generations come out as stock photography — the warm-wood-bench, generic-wellness look that fits any brand and belongs to none. Filling it is not optional polish; it is the difference between a brand's own frame and an anonymous one.
@@ -32,7 +32,7 @@ aeo strategy visual
 If it is empty or thin, fill it before generating (full flag reference: [strategy.md](strategy.md)):
 
 ```bash
-aeo strategy visual update \
+aeo images style update \
   --description "high-key studio on brand-yellow seamless; bare skin; hands applying a clear square patch. No packaging, no box, no logo, no text, lettering or numerals." \
   --keywords "high-key,seamless backdrop,brand yellow,skin close-up" \
   --add-images "https://…/0122_shoot.jpg,https://…/spb01_lifestyle.jpg" \
@@ -48,10 +48,10 @@ Board rules that come from measured failures:
 
 ---
 
-## `/aeo image generate` — the default path
+## `/aeo images generate` — the default path
 
 ```bash
-aeo image generate \
+aeo images generate \
   --prompt "close-up of a hand pressing a clear patch onto a forearm, high-key" \
   --brand-style \
   --product <product_id> \
@@ -66,7 +66,7 @@ aeo image generate \
 |---|---|
 | `--prompt` | The scene. Required unless `--recommend` is set. |
 | `--brand-style` | Applies the brand's stored taste: style-guide description, keywords, mood board, brand colors and typography. |
-| `--product <id[,id]>` | The catalog product **is the subject**. Turns on product-fidelity grammar (product photo pool, legend, edit-imperative "keep this exact product unchanged" clause) — and it does so independently of `--brand-style`, because fidelity is not a matter of taste. IDs come from `aeo products`. |
+| `--product <id[,id]>` | The catalog product **is the subject**. Turns on product-fidelity grammar (product photo pool, legend, edit-imperative "keep this exact product unchanged" clause) — and it does so independently of `--brand-style`, because fidelity is not a matter of taste. IDs come from `aeo brand products`. |
 | `--subject-policy feature\|ambient` | `feature` (default): exactly one product, scene built around it. `ambient`: the product **may** appear — small, never the centerpiece, omittable — but wherever it shows it is preserved exactly. `ambient` is the cover policy; `feature` is the product-hero policy. |
 | `--subject-ref url,url` | Reproduce these **exactly**. The WHAT slot for brands with no catalog row: a clinic's treatment room, a service's people. Max 4 — more conflicting angles measured *less* faithful, not more. |
 | `--style-ref url,url` | Lend **look only**. Outranks the stored board for this generation. Max 8. |
@@ -75,12 +75,12 @@ aeo image generate \
 | `--model` | `nano-banana-2-1` (default), `nano-banana-pro`, `gpt-image-2`, or `gpt-image-2-5-flare` (no `4:5`; resolution `1K`/`2K`/`4K`). 2.1 is the default since 2026-10-13: same request shape as Pro, matched or beat it on product fidelity in a four-case bench, at a quarter of the provider cost. |
 | `--aspect` / `--resolution` | Default `16:9`. Vertical surfaces want `4:5` **natively** — do not crop a 16:9 master, a crop is not a vertical composition. |
 
-Reference URLs for `--subject-ref` / `--style-ref` / `--ref` come from `aeo image gallery` (past outputs and uploads) or any public URL.
+Reference URLs for `--subject-ref` / `--style-ref` / `--ref` come from `aeo images gallery` (past outputs and uploads) or any public URL.
 
 ### `--recommend` — let the server write the scene
 
 ```bash
-aeo image generate --recommend <contentId> --sweep 4
+aeo images generate --recommend <contentId> --sweep 4
 ```
 
 The server composes the scene from that article's stored visual brief with the same builder the automatic cover sweep uses, picks the article's products, and forces brand style on. A `--prompt` alongside it **layers on** the composed scene rather than replacing it. Use this when the article is the whole brief and you have nothing to add.
@@ -88,8 +88,8 @@ The server composes the scene from that article's stored visual brief with the s
 ### Then poll, look, and pin
 
 ```bash
-aeo image poll <jobId> <jobId> …          # result URLs appear when status is completed
-aeo content thumbnail <contentId> --url <imageUrl>
+aeo images poll <jobId> <jobId> …          # result URLs appear when status is completed
+aeo images set-thumbnail <contentId> --url <imageUrl>
 ```
 
 **Curate by eye, not by faith.** Download the candidate URLs and actually look at them before pinning. What to reject:
@@ -102,13 +102,13 @@ Series consistency comes from **same grammar, different body part** (heel / fore
 
 ---
 
-## `/aeo image swap` — one product into one scene
+## `/aeo images swap` — one product into one scene
 
 ```bash
-aeo image swap --content <id> --product <id> --reference "<uploaded_reference_url>"
+aeo images swap --content <id> --product <id> --reference "<uploaded_reference_url>"
 ```
 
-Async: returns a job ID, poll with `aeo image poll`. Persists to `content_history.thumbnail_url` on success; `--no-persist` previews without committing.
+Async: returns a job ID, poll with `aeo images poll`. Persists to `content_history.thumbnail_url` on success; `--no-persist` previews without committing.
 
 > 🚨 **Swap reproduces the product's `og_image` verbatim.** That is the whole instruction the prompt gives the model, so it is only as good as that one photo. **Open the packshot before you swap.** If it is a retail box, the cover becomes a photo of a hand holding a box — with the label text smeared. Measured twice on the same brand: a packshot showing loose units on their own swapped cleanly; the box-forward SKU produced a box ad. `--product` reads `og_image_url` only and cannot be pointed at a gallery image.
 
@@ -120,27 +120,27 @@ When it does apply, the reference scene decides the result. Filter candidates in
 
 Choose a reference from your uploaded images or Google Drive that meets all three criteria; every attempt costs credits.
 
-**With no clean standalone product cut, do not use swap.** `image generate --product <id> --sweep 4` with "no packaging, no box, no labels, no text" in the prompt is the answer.
+**With no clean standalone product cut, do not use swap.** `images generate --product <id> --sweep 4` with "no packaging, no box, no labels, no text" in the prompt is the answer.
 
 ---
 
-## `/aeo products` — the catalog
+## `/aeo brand products` — the catalog
 
 ```bash
-aeo products                 # id | title | price | has_image | source | added
-aeo product add --pdp "https://shop.example.com/products/sku-123"
-aeo products discover        # crawl the sitemap for candidate PDPs
-aeo products rescan          # re-scrape up to 30 PDPs to refresh media/title/image/price
+aeo brand products                 # id | title | price | has_image | source | added
+aeo brand product add --pdp "https://shop.example.com/products/sku-123"
+aeo brand products discover        # crawl the sitemap for candidate PDPs
+aeo brand products rescan          # re-scrape up to 30 PDPs to refresh media/title/image/price
 ```
 
 `has_image` reports whether `og_image_url` is set. A product without one cannot be a swap source (generation with `--product` still works off the wider `media` pool).
 
 ---
 
-## `/aeo image upload` — bring your own image
+## `/aeo images upload` — bring your own image
 
 ```bash
-aeo image upload --file ./cover.jpg --content <article_id>
+aeo images upload --file ./cover.jpg --content <article_id>
 ```
 
 - `--file` (required) — local path; the CLI base64-encodes it, the server validates and stores.
@@ -153,11 +153,11 @@ To drop a thumbnail: `aeo content update <id> --clear-thumbnail`.
 
 ---
 
-## `/aeo image gallery` — what has already been made
+## `/aeo images gallery` — what has already been made
 
 ```bash
-aeo image gallery --limit 20
-aeo image gallery delete <assetId>
+aeo images gallery --limit 20
+aeo images gallery delete <assetId>
 ```
 
 Lists the domain's generated and uploaded assets. Use it to find URLs for `--subject-ref` / `--style-ref`, and to check whether a cover already exists before paying for a new sweep.
@@ -168,8 +168,8 @@ Lists the domain's generated and uploaded assets. Use it to find URLs for `--sub
 
 | Error contains | What to do |
 |---|---|
-| `INSUFFICIENT_CREDITS` | The sweep costs 5 credits per candidate. Lower `--sweep` or top up. |
-| `Product has no og_image_url` | Add the image via the dashboard product editor, `products rescan`, or pick another product. |
+| `INSUFFICIENT_CREDITS` | The sweep costs 5 credits per candidate. Lower `--sweep` or upgrade your plan. |
+| `Product has no og_image_url` | Add the image via the dashboard product editor, `brand products rescan`, or pick another product. |
 | `Image generation provider quota exceeded` | Upstream KIE/Gemini quota — wait a minute and retry. |
 | `Image generation provider rejected the API key` | Server-side config — `aeo diag report` it. |
 | `IMAGE_FETCH_FAILED` | A reference URL is unreachable or not an image. **`http://` image URLs are rejected outright** — use the `https://` form. |
@@ -181,7 +181,7 @@ Lists the domain's generated and uploaded assets. Use it to find URLs for `--sub
 
 ## CUD Rule
 
-`image generate`, `image swap`, `image upload`, `strategy visual update`, `content thumbnail`, and `product add` all write. Show the article title, the chosen product, the sweep count and the credit cost, and ask "Proceed?" before running. See SKILL.md → "CUD Rule".
+`images generate`, `images swap`, `images upload`, `images style update`, `images set-thumbnail`, and `brand product add` all write. Show the article title, the chosen product, the sweep count and the credit cost, and ask "Proceed?" before running. See SKILL.md → "CUD Rule".
 
 ---
 
@@ -192,6 +192,6 @@ Lists the domain's generated and uploaded assets. Use it to find URLs for `--sub
 - `POST /v2/connector/domains/:domainId/image/upload` — `{ base64, mimeType, contentId? }`
 - `POST /v2/connector/domains/:domainId/image/swap` — `{ contentId, productId, referenceUrl, persist? }` (async → `{ jobId }`)
 - `POST /v2/connector/domains/:domainId/image/generate` — `{ prompt, model?, aspectRatio?, resolution?, count?, applyBrandStyle?, referenceUrls?, subjectReferenceUrls?, styleReferenceUrls?, styleProductIds?, subjectPolicy?, recommendFromContentId? }` (async → `{ jobs, taskIds }`)
-- `POST /v2/connector/domains/:domainId/video-generation/status` — `{ ids }` (mode-agnostic poll; backs `image poll`)
+- `POST /v2/connector/domains/:domainId/video-generation/status` — `{ ids }` (mode-agnostic poll; backs `images poll`)
 
 All return `text/markdown` on success, JSON `{ code, message }` on error.

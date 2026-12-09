@@ -4,20 +4,20 @@ Document saves use the shared [role and review contract](document-roles.md). A `
 
 ## Commands
 
-### `/aeo strategy show`
+### `/aeo content strategy`
 Show the current content strategy for the active domain.
 
 ```bash
-aeo strategy show
+aeo content strategy
 ```
 
 Returns the manifest (markdown). If no strategy exists, returns a template.
 
-### `/aeo strategy update`
+### `/aeo content strategy update`
 Create or update the content strategy. Uses PUT (atomic replace via upsert).
 
 ```bash
-aeo strategy update \
+aeo content strategy update \
   --manifest "## Reader Decision\n..."
 ```
 
@@ -40,31 +40,31 @@ The style guide steers **image generation** — it is applied whenever "apply br
 
 There are two kinds of board. The **brand board** applies to every generation. A **product board** applies only when that product is the subject, and it outranks the brand board for that product. Each board holds up to **24** images (a candidate pool, not the per-generation payload — the model's reference budget picks from it).
 
-### `/aeo strategy visual`
+### `/aeo images style`
 
 ```bash
-aeo strategy visual
+aeo images style
 ```
 
 Read this **before** any board edit. Boards are keyed by image URL, so the read is the only way to learn the arguments for `--remove-images` and `--definitions`. It returns the description, keywords, the brand board (each image's URL and its definition), one row per product board, and how many definitions are stored.
 
-### `/aeo strategy visual update`
+### `/aeo images style update`
 
 ```bash
 # text half
-aeo strategy visual update \
+aeo images style update \
   --description "Clean clinical photography, warm neutral background" \
   --keywords "minimal,clinical,warm"
 
 # brand board
-aeo strategy visual update --add-images "https://…/1.jpg,https://…/2.jpg"
-aeo strategy visual update --remove-images "https://…/1.jpg"
+aeo images style update --add-images "https://…/1.jpg,https://…/2.jpg"
+aeo images style update --remove-images "https://…/1.jpg"
 
 # one product's board
-aeo strategy visual update --product <productId> --add-images "https://…/3.jpg"
+aeo images style update --product <productId> --add-images "https://…/3.jpg"
 
 # per-image definitions (merge; "" deletes one)
-aeo strategy visual update \
+aeo images style update \
   --definitions '{"https://…/1.jpg":"product front, white seamless","https://…/2.jpg":""}'
 ```
 
@@ -81,7 +81,7 @@ aeo strategy visual update \
 **Semantics that differ between flags:**
 
 - **Boards replace, definitions merge.** `--definitions` only touches the keys it names: an absent key keeps its definition, and an empty string (`""`) deletes it. There is no way to clear the whole map in one call, deliberately — the dashboard's annotator sends one image at a time and a replace would wipe the rest.
-- **Board edits preserve definitions and vice versa.** Removing an image leaves its definition behind (harmless, and it comes back if the image returns); `aeo strategy visual` reports how many definitions no longer point at any board.
+- **Board edits preserve definitions and vice versa.** Removing an image leaves its definition behind (harmless, and it comes back if the image returns); `aeo images style` reports how many definitions no longer point at any board.
 - **The 24-image cap is refused, not truncated.** If an `--add-images` would overflow a board the whole update is rejected and nothing is written. A `--remove-images` in the same call frees its slots first.
 - One flag per command: repeated `--add-images` flags do **not** accumulate (the last wins). Pass one comma-separated list.
 
@@ -113,7 +113,7 @@ The normalized manifest body is limited to 5,000 characters on new saves. Existi
 2. Identify a real customer decision the offering can support. Use demand, observed search/visibility and existing content as evidence; absence of a brand mention alone is not enough.
 3. Rank opportunities with reasons and relevant source links. Distinguish new discovery from branded purchase checks and from unsupported product claims.
 4. Choose scope and intended reader action. Do not impose a universal article mix or repeat voice rules.
-5. Review the proposed replacement, then save with `aeo strategy update --manifest "..."` under the normal write authorization.
+5. Review the proposed replacement, then save with `aeo content strategy update --manifest "..."` under the normal write authorization.
 
 ## When to Update the Manifest
 

@@ -82,12 +82,12 @@ disagree about the same brand.
 
 | # | Item | Clear it with |
 |---|------|---------------|
-| 1 | Brand family & aliases | `aeo domain brand aliases`, then `aeo domain brand update --family-json '[...]'` |
-| 2 | Market & language | `aeo domain brand update --markets ko-KR,en-US` |
-| 3 | Topics | `aeo topics candidates` → `aeo topics create` |
-| 4 | Prompts | `aeo topics prompts` |
-| 5 | First visibility check | `aeo domain onboarding-check start` (free comp, 30 prompts) or `aeo visibility check run` |
-| 6 | Somewhere to publish | `aeo channel add --url <site>` (or `aeo domain setup publish-skip`) |
+| 1 | Brand family & aliases | `aeo brand aliases`, then `aeo brand update --family-json '[...]'` |
+| 2 | Market & language | `aeo brand update --markets ko-KR,en-US` |
+| 3 | Topics | `aeo content topics candidates` → `aeo content topics create` |
+| 4 | Prompts | `aeo content topics prompts` |
+| 5 | First visibility check | `aeo domain onboarding-check start` (free comp, 30 prompts) or `aeo visibility run` |
+| 6 | Somewhere to publish | `aeo sites add --url <site>` (or `aeo domain setup publish-skip`) |
 
 **Every ⬜ row carries the exact command that clears it.** Run the hint, then
 re-read `aeo domain setup` to confirm the row flipped. If a row does not flip,
@@ -110,14 +110,14 @@ The identity roster the mention axis matches on. Read it first — the command
 also proposes alias candidates for the markets already selected:
 
 ```bash
-aeo domain brand aliases
+aeo brand aliases
 ```
 
 It suggests only; nothing is saved. Confirm the spellings with the user, then
 write the whole roster:
 
 ```bash
-aeo domain brand update --family-json '[
+aeo brand update --family-json '[
   {"name":"EO","role":"self","aliases":{"ko-KR":["이오","EO"]},"contested":["EO"]},
   {"name":"EO planet","role":"product","urls":["eoplanet.com"]}
 ]'
@@ -135,7 +135,7 @@ aeo domain brand update --family-json '[
 ### 2. Market & language
 
 ```bash
-aeo domain brand update --markets ko-KR,en-US,ja-JP
+aeo brand update --markets ko-KR,en-US,ja-JP
 ```
 
 Sets the brand's whole reach in one call — the markets it competes in and the
@@ -152,22 +152,22 @@ reach are both states you would have to re-read the row to discover.
 Two lanes. The fast one is a server job:
 
 ```bash
-aeo topics candidates                    # ~2-3 min, then:
-aeo topics candidates poll <jobId>
+aeo content topics candidates                    # ~2-3 min, then:
+aeo content topics candidates poll <jobId>
 ```
 
 Each candidate comes back with its evidence and a `--demand-token`. **Nothing is
 created.** Confirm the picks with the user, then create only those:
 
 ```bash
-aeo topics create --name "레티놀 입문" --demand-token <token>
+aeo content topics create --name "레티놀 입문" --demand-token <token>
 ```
 
 Pass the token — it carries demand the job already measured and avoids duplicate
 provider work. Existing automatic lifecycle sweeps are platform-funded, not a
-silent customer credit charge. For saved Topics, read `aeo topics demand` for
-freshness and a quote; explicitly refresh with `aeo topics demand run --max-credits 1`
-and poll with `aeo topics demand poll <jobId>`. See [topics.md](topics.md) for
+silent customer credit charge. For saved Topics, read `aeo content topics demand` for
+freshness and a quote; explicitly refresh with `aeo content topics demand run --max-credits 1`
+and poll with `aeo content topics demand poll <jobId>`. See [topics.md](topics.md) for
 batch limits, credit budgets, and the distinction between Topic demand and exact
 conversational Prompt volume.
 
@@ -182,8 +182,8 @@ wants to review questions one by one, send them to the dashboard
 below first: they would save a different, unreviewed set.
 
 ```bash
-aeo topics prompts                       # then:
-aeo topics prompts poll <jobId>
+aeo content topics prompts                       # then:
+aeo content topics prompts poll <jobId>
 ```
 
 Writes tracked Prompts for every active Topic that has none yet — 20~30 per run,
@@ -193,8 +193,8 @@ whatever is still empty.
 🚨 **Do not use `aeo prompts generate` for this step.** That is the FLAT
 generator: it writes prompts with no `topic_id`, so the Topics you just
 confirmed stay empty while unattached rows pile up beside them. `prompts
-generate` seeds a brand-level set on a domain with no Topics; `topics prompts`
-is the onboarding step.
+generate` seeds a brand-level set on a domain with no Topics; `content topics
+prompts` is the onboarding step.
 
 ### 5. First visibility check
 
@@ -204,8 +204,8 @@ aeo domain onboarding-check
 aeo domain onboarding-check start --input-json '{"requestId":"<uuid>","promptIds":["<30 prompt uuids>"]}'
 
 # Or standard credit-metered check:
-aeo visibility check run                 # then:
-aeo visibility check poll <jobId>
+aeo visibility run                       # then:
+aeo visibility poll <jobId>
 ```
 
 Needs at least one tracked prompt and a set market.
@@ -213,7 +213,7 @@ Needs at least one tracked prompt and a set market.
 ### 6. Somewhere to publish
 
 ```bash
-aeo channel add --url <site>
+aeo sites add --url <site>
 # or connect/create managed site, or explicitly defer:
 aeo domain setup publish-skip
 ```
@@ -226,10 +226,10 @@ Wider than "a push integration": a `custom` channel publishes by pull. See
 ### Google
 
 ```bash
-aeo integrations google status           # connected? property selected?
-aeo integrations google properties       # GA4 properties to choose from
-aeo integrations google sites            # GSC sites to choose from
-aeo integrations google set --ga4-property <id> --gsc-site <url>
+aeo sites google status                  # connected? property selected?
+aeo sites google properties              # GA4 properties to choose from
+aeo sites google sites                   # GSC sites to choose from
+aeo sites google set --ga4-property <id> --gsc-site <url>
 ```
 
 `ready` means SELECTED, not merely connected — a connection with nothing
@@ -249,4 +249,4 @@ empty topic set.
 
 `aeo domain setup --format json` reads the same server state as the onboarding page: six required tasks in `onboarding`, optional tasks in `next`, and `done` / `total`. `strategy` contains `saved`, `source` (`content_strategy`), the canonical `manifest`, and `updatedAt`. An empty strategy row is not saved. `competitorCandidates` counts guest-snapshot candidates independently of saved strategy.
 
-Strategy and connector guidance stay available in onboarding but viewing or leaving those screens does not complete a task. Strategy is optional and uses the saved document rather than browser history. Google still requires a selected property/site; starting OAuth alone is not evidence of that selection. Use `aeo integrations google status` for connection details.
+Strategy and connector guidance stay available in onboarding but viewing or leaving those screens does not complete a task. Strategy is optional and uses the saved document rather than browser history. Google still requires a selected property/site; starting OAuth alone is not evidence of that selection. Use `aeo sites google status` for connection details.

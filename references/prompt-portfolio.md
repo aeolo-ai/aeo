@@ -28,8 +28,8 @@ Run independent reads in parallel when possible:
 ```bash
 aeo prompts list --status tracked -d <domain_id>
 aeo prompts list --status untracked -d <domain_id>
-aeo topics list -d <domain_id>
-aeo strategy show -d <domain_id>
+aeo content topics list -d <domain_id>
+aeo content strategy -d <domain_id>
 aeo agent context -d <domain_id>
 ```
 
@@ -118,7 +118,7 @@ left below target mid-flight, and treat the batch as all-or-nothing:
 # reactivate / update existing rows first, then add, then untrack last
 aeo prompts update <id> --status tracked --stage <s> --segment <tags> -d <domain_id>
 aeo prompts add --prompts-json '[{"prompt":"…","stage":"…"}]' -d <domain_id>
-aeo topics assign-prompts <topicId> --prompt-ids <id,id,…> -d <domain_id>
+aeo content topics assign-prompts <topicId> --prompt-ids <id,id,…> -d <domain_id>
 aeo prompts update <id> --status untracked -d <domain_id>   # removals LAST
 ```
 
@@ -136,7 +136,7 @@ Then verify with fresh reads — do not report success on the plan alone:
 
 ```bash
 aeo prompts list --status tracked -d <domain_id>
-aeo topics list -d <domain_id>
+aeo content topics list -d <domain_id>
 ```
 
 The portfolio is correct only when **all** hold:

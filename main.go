@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"mime"
 	"net/http"
 	"net/url"
 	"os"
@@ -21,8 +20,6 @@ import (
 )
 
 var version = "2.3.52"
-
-const segmentPauseDeprecatedMessage = "Tag-level pause is deprecated. Tags are metadata/filtering only. Use prompt status (tracked or untracked) to control measurement."
 
 // ── Config ──────────────────────────────────────────────────────────────────
 
@@ -364,113 +361,7 @@ func truncate(s string, n int) string {
 	return s[:n]
 }
 
-// downloadFile streams an authenticated GET response straight to disk.
-// Used by `aeo drive download` so a 23MB pptx never lives in CLI memory.
-func downloadFile(path, outputPath, domainOverride string) {
-	creds := resolveCredentials()
-	if creds.APIKey == "" {
-		fmt.Fprintln(os.Stderr, "Error: not authenticated. Run: aeo auth login")
-		os.Exit(1)
-	}
-
-	did := domainOverride
-	if did == "" {
-		did = creds.DomainID
-	}
-	if did == "" {
-		fmt.Fprintln(os.Stderr, "Error: domain ID required. Set AEOLO_DOMAIN_ID or use --domain")
-		os.Exit(1)
-	}
-
-	reqURL := creds.APIBase + "/v2/connector/domains/" + did + path
-	req, err := http.NewRequest("GET", reqURL, nil)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error: %s\n", err)
-		os.Exit(1)
-	}
-	req.Header.Set("Authorization", "Bearer "+creds.APIKey)
-	req.Header.Set("X-Client-Version", version)
-
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error: %s\n", err)
-		os.Exit(1)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode >= 400 {
-		body, _ := io.ReadAll(resp.Body)
-		var errObj struct {
-			Message string `json:"message"`
-			Code    string `json:"code"`
-		}
-		if json.Unmarshal(body, &errObj) == nil && errObj.Message != "" {
-			fmt.Fprintf(os.Stderr, "Error: %s\n", errObj.Message)
-		} else {
-			fmt.Fprintf(os.Stderr, "HTTP %d: %s\n", resp.StatusCode, truncate(string(body), 200))
-		}
-		os.Exit(1)
-	}
-
-	outPath := outputPath
-	if outPath == "" {
-		outPath = filenameFromContentDisposition(resp.Header.Get("Content-Disposition"))
-		if outPath == "" {
-			outPath = "drive-download"
-		}
-	}
-
-	out, err := os.Create(outPath)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error: cannot write to %s: %s\n", outPath, err)
-		os.Exit(1)
-	}
-	defer out.Close()
-
-	n, err := io.Copy(out, resp.Body)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error: download interrupted at %s: %s\n", humanBytes(n), err)
-		os.Exit(1)
-	}
-
-	fmt.Printf("✓ Downloaded %s → %s\n", humanBytes(n), outPath)
-}
-
-func filenameFromContentDisposition(cd string) string {
-	if cd == "" {
-		return ""
-	}
-	_, params, err := mime.ParseMediaType(cd)
-	if err != nil {
-		return ""
-	}
-	return params["filename"]
-}
-
-func humanBytes(n int64) string {
-	const unit = 1024
-	if n < unit {
-		return fmt.Sprintf("%d B", n)
-	}
-	div, exp := int64(unit), 0
-	for x := n / unit; x >= unit; x /= unit {
-		div *= unit
-		exp++
-	}
-	return fmt.Sprintf("%.1f %cB", float64(n)/float64(div), "KMGTPE"[exp])
-}
-
 // ── CLI Helpers ─────────────────────────────────────────────────────────────
-
-// --force overwrites a post that was edited on the destination (WordPress)
-// since our last write; without it the server answers REMOTE_MODIFIED and
-// names the two ways out.
-func redeployBody(args []string) []byte {
-	if hasFlag(args, "--force") {
-		return []byte(`{"force":true}`)
-	}
-	return nil
-}
 
 // exitCodeInsufficientCredits lets a script tell "buy credits" from a failure.
 const exitCodeInsufficientCredits = 3
@@ -513,13 +404,6 @@ func runAPI(path, method string, body []byte) {
 		failCommand(err, os.Args[1:])
 	}
 	fmt.Println(result)
-}
-
-func runSilent(path, method string, body []byte, domainID string) {
-	result, _ := callConnector(path, method, body, domainID)
-	if result != "" {
-		fmt.Println(result)
-	}
 }
 
 // liftLeadingDomainFlag takes a global `-d/--domain <id>` that sits in front of
@@ -894,142 +778,126 @@ USAGE:
   aeo <command> <verb> [options]
 
 COMMANDS:
-  account       whoami | subscription | credits | ledger
-  agent         context
-  domain        list | switch <id> | audit | channels
-  diagnose      visibility | visibility run | visibility poll <jobId> | audit | audit run | audit poll <jobId>
-  channel       list | add | update <id> | delete <id> | connect <id> | disconnect <id>
-  visibility    show | check run | check poll <jobId>
-  audit         run | poll <jobId>
-  strategy      show | update
-  content       list | get <id> | review <id> | review-run <id> --key UUID | review-result <id> [--job UUID] | approval <id> | approve <id> --fingerprint <hash> --confirm | generate | jobs | update <id> | preview <id> | deploy <id> | redeploy <id>
-  prompts       list | generate | add | update <id> | delete <id>
-  topics        list | create | update <id> | archive <id> | restore <id> | assign-prompts <id>
-  segments      list
-  measure       overview | content <id> | traffic [--days 30|60|90|180|365] | visibility | report --command <cmd>
-  metrics       overview | article <id> | traffic [--days 30|60|90|180|365]
-  publish       preview <id> | deploy <id> | redeploy <id>
-  post          analyze --url <url> | list | get <id> | import | approve <id> | publish <id>
-  reference     analyze --url <url> --media <type> | style --url <url>
-  video         analyze --url <url> [--media instagram_reels|tiktok_reels] | poll <jobId...>
-  drive         list [--folder <id>] | read <file_id> | download <file_id> [-o path]
-  products      List products in the catalog
-  product       list | add (--pdp <url>)
-  image         swap (...) | generate (--prompt <text>) | poll <jobId...> | upload
-  billing       subscription | credits | ledger
+  domain        list | add <url> | setup | rescan | entitlements | capacity | switch <id>
+  brand         update | aliases | products | glossary | settings | locations | competitors
+  agent         context | ask <message> | approve <approval> | result <turnId> | voice | share
+  visibility    insights | summary | history | compare | fanout | source | run | poll <jobId>
+  prompts       list | results <id> | add | update <id> | delete <id> | generate | segments
+  traffic       summary | search-console | pages | article <id> | events | attribution | indexing
+  sites         list | add | update <id> | delete <id> | connect <id> | host | template | google
+  seo           audit | audit run | audit poll <jobId> | indexing <id> | probe | sitemap
+  content       list | get <id> | review <id> | review-run <id> --key UUID | review-result <id> [--job UUID] | approval <id> | approve <id> --fingerprint <hash> --confirm | generate | jobs | update <id> | import | preview <id> | deploy <id> | redeploy <id> | strategy | topics | sources | posts
+  pages         list | get <id> | create | update <id> | publish <id> | builds | comments
+  images        gallery | upload | generate | swap | poll <jobId> | style | link
+  automation    schedules | schedule set | calendar
+  reports       monthly | check <checkId> | opportunities | share | snapshot | pdf | delivery | discover
+  team          show | members | invite | invitations | role <userId> | rename
+  account       whoami | subscription | ledger | plans | me | feedback <message>
+  diag          report --command <cmd>
+  screens       [<noun>] List screen-backed commands
   auth          login | status | logout
-  whoami        Show current user (email, tier, trial days)
-  feedback      Send feedback to the Aeolo team (bug report, idea, anything)
-  report        --command <cmd>
+  update        Self-update the aeo CLI
 
 OPTIONS:
   -d, --domain <id>        Override domain ID
   --version                Show version
   --help                   Show this help
 
-Run 'aeo <command>' without a verb for detailed help.
+Run 'aeo <command> --help' for detailed subcommand help.
 `
 
 var subUsage = map[string]string{
-	"account": `aeo account <verb>
-
-  whoami            Show current user (email, tier, trial days)
-  subscription      Show current subscription, tier, and credit summary
-  credits           Show the latest credit ledger entry (balance: account subscription)
-  ledger            Show credit ledger entries
-                    Flags: --days (default 30), --limit (default 50)
-  # from the command registry — generated, do not edit by hand
-  feedback           Report a support request, bug, or idea to the Aeolo team; returns a receipt and notification outcome
-  chat-usage         Agent chat usage meter for the selected domain (used/limit and reset), as on Settings › Billing.
-  plans              Purchasable plans with prices and credits, as on the Plans screen
-  me                 The signed-in user: id, role, avatar, created.
-  subscription-full  The whole subscription: status, period, usage, billing source.
-  ledger-full        The credit ledger with totals and summary, by member and dates.
-`,
-	"agent": `aeo agent <verb>
-
-  context           Show default agent runtime context for the active domain
-  ask "<message>"   Ask the Aeolo agent for a judgment (next article, Topic architecture,
-                    Prompt audit, why visibility moved). Read-only. Paid plans (Starter+).
-                    Flags: --thread <id> (continue), --wait N (seconds per read, max 55),
-                           --no-follow (return the turnId instead of waiting)
-  approve "<approval>" --thread <id>
-                    Run the change the agent proposed in that thread, after the user approved it
-  result <turnId>   Read the answer of a turn that was still working
-  # from the command registry — generated, do not edit by hand
-  card              The agent context card: this week's published and awaiting-approval counts, connected sources and their health, and the inbox.
-  voice             How the agent speaks to this user: language and tone.
-  voice set         Change the agent's language and tone for this user (also re-languages existing agent rooms).
-`,
 	"domain": `aeo domain <verb>
 
-  setup             Show server setup checklist (--format json includes saved strategy)
-  list              List accessible domains
-  switch <id>       Switch active domain
-  brand             Deprecated alias for 'aeo agent context'
-  brand update      Update brand profile and Brand Notes (--brand-context; warnings: --force --review-token)
-                    Flags: --name, --industry, --category, --value-proposition, --brand-context,
-                           --key-features a,b, --language, --markets ko-KR,en-US,
-                           --region KR|US|JP|TW|HK|CN|GB|ES|MX|ID|VN|TH|DE|FR|IN|SA|AE|CA|AU|IT|NL|PL|RU
-                           (measured market; required before 'prompts add'),
-                           --family-json '[...]', --description "...",
-                           --voice-json '{"tone":"...","voice":[...],"do":[...],"avoid":[...]}',
-                           --competitors-json '[{"name":"...","domain":"..."}]',
-                           --ceps-json '["...", {"label":"...","fitReason":"..."}]'
-                           (JSON flags replace the whole list; '[]' clears it)
-  audit             Show Lighthouse scores, technical SEO evidence, and separate legacy readiness
-  channels          List connected channels
+  list [--full]     List accessible domains
+  switch <id>       Switch active domain in local config
+  add <url>         Onboard a new brand (crawl site and build brand understanding)
+  setup             Show onboarding checklist (--format json|markdown)
+  rescan            Re-crawl the domain and refresh its brand snapshot
+  entitlements      Show enabled engines, features, and billing ownership
+  capacity          Show domain slot usage and remaining capacity
   # from the command registry — generated, do not edit by hand
-  add                          Onboard a new brand: crawl the site and build its brand understanding (runs in the background; check with 'domain setup')
-  rescan                       Re-crawl the domain and refresh its brand snapshot (name, category, value prop, typography/colors)
   setup publish-skip           Skip the publish step of brand setup (connect a destination later).
+  onboarding-check             Check the status of this brand's free one-time comped onboarding visibility check.
+  onboarding-check start       Start the brand's free one-time comped first visibility check for 30 prompts (uses the comp token, never paid credits).
   onboarding-channel           The brand-setup destination choice and its connection state.
   onboarding-channel set       Save the brand-setup destination choice (send the revision you read).
   onboarding-channel complete  Finish the brand-setup destination step.
   onboarding-channel retry     Retry connecting the brand-setup destination.
-  list-full                    Brands with the cap-lock flag, as the brand switcher.
-  entitlements                 What this brand may use: engines, features, who is billed.
-  capacity                     How many brands this account may add (used, limit, remaining).
   create                       Create a brand without starting a crawl (the Settings add-brand form).
   claim                        Claim an onboarding draft with the edited preview.
 `,
-	"channel": `aeo channel <verb>
+	"brand": `aeo brand <verb>
 
-  list              List connected channels
-  add               Add a channel (--url required, --type, --label)
-  update <id>       Update a channel (--url, --type, --label)
-  delete <id>       Delete a non-primary channel
-  connect <id>      Generate OAuth URL to connect a social channel
-  disconnect <id>   Disconnect OAuth integration from a channel
+  update [flags]    Update brand profile and Brand Notes (--name, --industry, --category,
+                    --value-proposition, --brand-context, --key-features a,b, --language,
+                    --markets ko-KR,en-US,
+                    --region KR|US|JP|TW|HK|CN|GB|ES|MX|ID|VN|TH|DE|FR|IN|SA|AE|CA|AU|IT|NL|PL|RU,
+                    --family-json '[...]', --description "...",
+                    --voice-json '{"tone":"..."}', --competitors-json '[...]', --ceps-json '[...]')
+                    Warnings: --force --review-token
+  aliases           List brand aliases
+  products          List domain catalog products
+  product add       Add a product (--pdp <url>)
+  glossary          Show per-locale terminology glossary
+  competitors       Show brand Share-of-Voice competitors (also use 'visibility insights --lens sov')
+  # from the command registry — generated, do not edit by hand
+  glossary update       Replace the terminology glossary (--glossary '<json>')
+  products discover     Crawl the domain sitemap for candidate PDP URLs to add (read-only; flags URLs already in the catalog)
+  products rescan       Re-scrape every product PDP (up to 30) to backfill/refresh media, title, image, price
+  products tokens       List this domain's catalog products and SKU tokens for the product-carousel block, with the exact marker syntax to place in an article body
+  settings              Brand screen settings brand update does not show: regulatory_profile, prompt_targets (measured region × languages), store_link_params, og_template, writing_review_language (the language reviewers read drafts in) and the curated brand visual assets.
+  settings set          Save one or more of those Brand screen settings
+  visual-assets set     Replace the curated brand visual assets (the crawled images the Brand screen lets you keep or drop)
+  locations             Brand locations (stores/clinics) on the Brand screen.
+  locations add         Add a brand location.
+  locations update      Edit a brand location.
+  locations delete      Delete a brand location.
+  locations check       Start the location visibility check (pilot brands, as on screen).
+  locations check poll  Poll a location check.
+  family discover       Discover the brand family (parent, sibling, product brands) as brand setup does; save the result with brand update --family-json.
+  competitors discover  Start or continue brand setup's competitor discovery; save the picks with brand update --competitors-json.
+  product update        Override a product's scraped title, image or price.
+  social-links          The brand's social profile links (sameAs URLs in structured data).
+  social-links set      Replace the brand's social profile links.
+  product delete        Remove a product from the catalog.
+  products catalog      The full product catalog with sync status.
+  products bulk         Add up to 50 products by PDP URL at once.
+`,
+	"agent": `aeo agent <verb>
 
-Types: shopify, cafe24, wordpress, vercel, linkedin, threads, reddit, instagram, x, website, custom
-
---type custom connects your own site as a Content Feed pull-channel: returns a
-read API key + authed feed URL (with ?base) to render Aeolo articles on your domain.
+  context           Show default agent runtime context for the active domain
+  ask "<message>"   Ask the Aeolo agent for a judgment (read-only on domain, paid plans).
+                    Flags: --thread <id>, --wait N (max 55), --no-follow
+  approve "<approval>" --thread <id>
+                    Run a change the agent proposed after explicit user approval
+  result <turnId>   Read the answer of a turn that is still running
+  voice             Show agent language and tone
+  share <threadId>  Create a share link for an agent conversation
+  # from the command registry — generated, do not edit by hand
+  shares            List public share links created for agent conversations in this domain (with share URLs and PDF download links).
+  unshare           Revoke a shared conversation link immediately so future visits return 404.
+  card              The agent context card: this week's published and awaiting-approval counts, connected sources and their health, and the inbox.
+  voice set         Change the agent's language and tone for this user (also re-languages existing agent rooms).
 `,
 	"visibility": `aeo visibility <verb>
 
-  summary           Exact mentions and samples (--market KR|US|JP|TW|HK|CN|GB|ES|MX|ID|VN|TH|DE|FR|IN|SA|AE|CA|AU|IT|NL|PL|RU,
-                    --engine, --check-id, --format json)
-
-  show              Retired; same output as "visibility insights"
-  history           Score over time, one row per check (--limit, default 10)
-  check run         Trigger a credit-metered visibility check
-                    Flags: --engines (comma-separated, default: chatgpt,google-aio,gemini;
-                           all plans: google-ai-mode, google-aio; Max+: naver;
-                           Custom: amazon, deepseek, claude),
-                           --location KR|US|JP|TW|HK|CN|GB|ES|MX|ID|VN|TH|DE|FR|IN|SA|AE|CA|AU|IT|NL|PL|RU (this run only),
+  insights          The AI search view: score, engine breakdown, trend, SoV, cited sources, matrices
+                    Flags: --lens overview|sov|sources|compare|all, --limit, --offset, --format json|markdown
+  summary           Exact mentions and samples
+                    Flags: --market KR|US|JP|TW|HK|CN|GB|ES|MX|ID|VN|TH|DE|FR|IN|SA|AE|CA|AU|IT|NL|PL|RU,
+                           --engine, --check-id, --format json|markdown
+  history           Check history (--limit, default 10)
+  run               Trigger a credit-metered visibility check
+                    Flags: --engines (comma-separated: chatgpt, gemini, perplexity, google-ai-mode, google-aio, amazon, naver, deepseek),
+                           --location KR|US|JP|TW|HK|CN|GB|ES|MX|ID|VN|TH|DE|FR|IN|SA|AE|CA|AU|IT|NL|PL|RU,
                            --limit, --prompt-ids
-  check poll <id>   Poll check status
+  poll <jobId>      Poll visibility check job status
+  compare           Compare two visibility checks (--check-id, --compare-to, --format json|markdown)
+  fanout            Query fan-out searches AI engines ran (--checks, --engine, --format json|markdown)
+  source <domain>   Drill down into one cited source domain
+  own-citations     Pages of ours cited in AI answers
   # from the command registry — generated, do not edit by hand
-  insights            The AI search tab as the customer sees it (latest check): score + per-engine rates and change, score trend, prompts won/contested, Share of Voice ranking (mentions including citations) with rank moves, cited-source domains (paged), and brand × engine/market/topic matrices
-  source              One cited source domain drilled down: the exact pages AI answers cited, which engines and prompts, whether those answers also named us, and which other brands they named (Sources / SoV side panel)
-  own-citations       Which of OUR pages AI answers cited, per prompt × engine — "named" (named us and cited us) vs "cited" (cited our page without naming us), and which are Aeolo-published articles
-  compare             Change between two checks counted only on cells both measured (the engine score card delta): overall and per-engine score/mention-rate change, brand rank moves; --format json adds engine/market/topic matrices
-  fanout              Query fan-out — the web searches AI engines ran while answering tracked prompts, one row per query with count, engines, brands named (ours vs competitors), site: filters, and the prompts that produced it
-  atlas               The Atlas tab (staff and Atlas pilot brands only): latest market snapshots with catalog, readiness, market states and the running job
-  atlas-opportunity   The Atlas tab's article-opportunity and revenue-scenario cards for one market (staff and Atlas pilot brands only)
-  atlas-products      Which catalog products Atlas assigns to a concern in a country (staff and Atlas pilot brands, as on screen).
   sources             Cited sources with the Sources lens filters (engine, market, language) for any check.
   competitor-options  The brands a check can be compared against (the comparison picker); their ids feed visibility matrices --competitor-ids.
   matrices            Head-to-head engine/market/topic matrices for chosen competitors on any check, with run-over-run deltas against --compare-to.
@@ -1040,369 +908,436 @@ read API key + authed feed URL (with ?base) to render Aeolo articles on your dom
   dashboard           The AI search dashboard payload in any of its views and periods
   checks              Check history as the screen loads it
   latest              The latest check the screen shows (active pointer) and any running job.
-  run-screen          Run a visibility check exactly as the screen's button (no engines = the automation's engines; refused while an experiment runs)
   experiment          Run a prompt experiment or targeted check with every option the screen sends
-`,
-	"audit": `aeo audit <verb>
-
-  run               Start a site foundation audit
-                    Flags: --max-pages (default 10, range 1–50; 3 credits per started 10 pages), --channel-id
-  poll <jobId>      Poll a background audit job
-  # from the command registry — generated, do not edit by hand
-  history           Past site-audit runs, optionally for one site (the audit tab's history).
-  show              One past site-audit run in full.
-  run-screen        Run a site audit as the screen (no channel = the primary site)
-  latest            The latest audit for one site, as the audit tab.
-`,
-	"diagnose": `aeo diagnose <area>
-
-  visibility        Retired; same output as "visibility insights"
-  visibility run    Trigger a credit-metered visibility check
-                    Flags: --engines (comma-separated, default: chatgpt,google-aio,gemini;
-                           all plans: google-ai-mode, google-aio; Max+: naver;
-                           Custom: amazon, deepseek, claude),
-                           --location KR|US|JP|TW|HK|CN|GB|ES|MX|ID|VN|TH|DE|FR|IN|SA|AE|CA|AU|IT|NL|PL|RU (this run only),
-                           --limit, --prompt-ids
-  visibility poll <jobId>
-                    Poll check status
-  audit             Show Lighthouse scores, technical SEO evidence, and separate legacy readiness
-  audit run         Start a site foundation audit
-                    Flags: --max-pages (default 10, range 1–50; 3 credits per started 10 pages), --channel-id
-  audit poll <jobId>
-                    Poll a background audit job
-  # from the command registry — generated, do not edit by hand
-  references analyze  Start reference analysis for a URL (uses production credits)
-  references poll     Poll a reference analysis job
-  video analyze       Analyze a short-form video URL (uses production credits)
-`,
-	"strategy": `aeo strategy <verb>
-
-  show              Show Content Strategy
-  update            Update Content Strategy
-                    Flags: --manifest; warnings: --force --review-token
-  # from the command registry — generated, do not edit by hand
-  visual            Show the visual style guide: description, keywords, the brand mood board (image URLs + per-image definitions), and each product board's size
-  visual update     Update the visual style guide steering image generation
-  visual full       The whole visual style with cover settings, saved looks and the brand-snapshot preview.
-  visual save       Save the visual style with every field the screen edits.
-`,
-	"content": `aeo content <verb>
-
-  list              List content items
-                    Flags: --status, --limit, --offset
-  feed              Content Feed URLs + JSON Feed contract (render Aeolo articles on your own site)
-  get <id>          Get article content
-                    Flags: --head (metadata + short preview — for a state check),
-                           --blocks (list addressable blocks b1, b2, … with a one-line
-                                     preview each), --block <id> (one block verbatim —
-                                     its source works as a --patch anchor)
-                    Default is the whole body; read a block when you need one part.
-  review <id>       Load review workspace (article + brand + audit context)
-  review-run <id>   Queue a quality review (staff only; no repair or publish)
-                    Required: --key <UUID> (stable idempotency key; reuse on retry)
-  review-result <id>  Read quality review status and result (staff only)
-                    Optional: --job <UUID> (exact job returned by review-run)
-  approval <id>     Read current publication approval, fingerprint and blockers
-  approve <id>      Record approval for the exact version and apply normal approval gates
-                    Required: --fingerprint <32 lowercase hex>, --confirm (bare flag)
-                    Uses the dashboard approval journal; does not publish.
-  import            Import an agent-written draft article
-                    Required: --title, --body (or --body-file)
-                    Optional: --type, --keywords (comma-separated), --language, --rationale,
-                              --meta-description, --sources (JSON array),
-                              --edition-of <canonical id> (this draft is that article's
-                              locale edition in --language; editors only),
-                              --target-channel <id>, --folder /path or --folder-id <id>
-                    Defaults: --type blog, --language en
-  generate          Explicit-only Aeolo server-side generation job
-                    (credits by --mode: fast 5, default 15, deep 25)
-                    Required: --prompt (or --prompt-file)
-                    Optional: --mode fast|default|deep (default: default), --media, --language,
-                              --target-channel <id> (destination; required when the domain
-                              has several publish channels — ids from 'aeo channel list'.
-                              Omitted: the sole publish surface is adopted; none = refused)
-                    --folder /ingredients or --folder-id <id> (managed sites; default when omitted)
-                    Discover choices: aeo site folders list
-  jobs              List active writing jobs
-                    Optional: --all
-  update <id>       Update content item
-                    Flags: --status, --deploy-status, --title, --meta-description,
-                           --keywords (comma-separated), --body, --body-file,
-                           --patch ("search>>>replace"; shows the change and asks before
-                                    writing — pass --yes to skip the prompt),
-                           --thumbnail-url <url> (pin image directly, skip swap),
-                           --clear-thumbnail (drop existing thumbnail),
-                           --target-channel <id|hosted> (re-address the next publish;
-                                    refused once live), --folder /path or --folder-id <id>
-  preview <id>      Generate preview link
-  deploy <id>       Deploy an approved article to a publish destination
-                    Flags: --target shopify|blog|wordpress|cafe24|pangolingo,
-                           --channel <id> (its type decides the target when --target is omitted)
-  redeploy <id> [--force]  Push the current article back in place (destination auto-detected)
-  # from the command registry — generated, do not edit by hand
-  editions              Write one locale edition of an article (--language en|ko|ja|zh-Hans|zh-Hant|es|id|vi|th|de|fr|hi|ar|it|nl|pl|ru required; uses production credits)
-  slug                  Change an article's URL slug
-  unpublish             Remove a deployed article from its platform (shopify/blog/wordpress/cafe24/pangolingo/lawtalk, auto-detected; --target to force) and reset it to draft
-  delete                Soft-delete an article (drops out of lists; restorable)
-  job cancel            Delete a finished writing job and its events (only when not pending/running — active jobs must finish or fail first)
-  history               An article's revision history (who/when/what changed).
-  revision              One stored revision of an article.
-  revision restore      Restore an article to a stored revision (the current text is kept as a new revision).
-  refresh               Refresh state of a published article: the live text, the latest refresh job, its draft (compare before applying), applied refreshes and when the next one is allowed (28 days apart).
-  refresh start         Start a refresh of a published article: writes an improved draft of the same article (same URL, same reader question) for review
-  refresh apply         Replace the live article with its reviewed refresh draft and push it to the site
-  refresh verify        Check that the live page now shows the applied refresh (fetches the public URL; the result is kept on the refresh)
-  comments              Comment threads on an article (anchors, messages, status).
-  comments create       Start a comment thread on a quoted passage.
-  comments reply        Reply in a comment thread.
-  comments update       Resolve/reopen or edit a comment thread.
-  comments delete       Delete a comment thread.
-  schedule              Book timed publishing for articles (the Articles screen's schedule)
-  unschedule            Cancel booked timed publishing.
-  job stop              Stop a writing job that is still running (content job cancel only deletes finished jobs).
-  job retry             Retry a failed writing job with its original inputs (credit-metered).
-  edition manual        Add an empty locale edition to write by hand (no credits; content editions generates one).
-  batch                 Change several articles at once, as the Articles screen's selection bar does.
-  batch delete          Delete several articles at once
-  legal                 An article's regulatory/legal review state: submissions, findings and who approved.
-  og-assets             The cover frame and sharing-card template assets (logo, background, frame).
-  og-preview            Render the sharing-card/cover template preview for a sample title.
-  topic-preview         The topic the composer would write next for one language and destination.
-  family                An article's language family: the original and every edition with status (the edition switcher).
-  schema                The structured data (JSON-LD) the article ships with.
-  images                Images linked to an article (the thumbnail picker).
-  pull-wordpress        Copy the live WordPress post back into the article (the fix when a redeploy refuses with REMOTE_MODIFIED).
-  unpublish-pangolingo  Withdraw an article and its editions from a Pango Lingo newsroom (the dashboard route; content unpublish now also reaches Pango Lingo through it).
-  search                The Articles list with every filter, sort and page the screen uses
-  detail                The whole article row as the editor loads it, with its source documents.
-  performance           An article's performance panel: citations, traffic, Search Console, reading.
-  jobs all              Writing jobs as the screen lists them, with events and config.
-  patch                 Edit an article with every field the editor saves.
-  begin-edit            Open a review revision of an approved article without touching the live version.
-  draft                 Create a blank draft (the New article button).
-  approve-deploy        Approve and deploy an article in one step, as the Articles screen.
-  publish-at            Publish to a destination, or mark the article published at an external URL.
-  comments agent        Ask the editor's AI to answer a comment thread with a proposed patch (chat-metered).
 `,
 	"prompts": `aeo prompts <verb>
 
   list              List prompts grouped by stage (--status tracked|untracked)
-  generate          Generate and save a CEP-based prompt set
-                    Optional: --count, --languages en,ko, --instruction "..."
+  results <id>      Read measured AI answers for one prompt (--check-id, --full, --format json|markdown)
   add               Add one prompt (--prompt, --stage, --language, --segment foo,bar)
-                    or many at once (--prompts-json='[{"prompt":"...","stage":"comparison"}]', max 30)
-  update <id>       Update a prompt (--prompt, --stage, --query-form, --segment foo,bar, --status tracked|untracked,
-                    --regions US,GB = standing target markets, replaces the list)
+                    or batch (--prompts-json='[...]')
+  update <id>       Update a prompt (--prompt, --stage, --query-form, --segment foo,bar,
+                    --status tracked|untracked, --regions US,GB)
   delete <id>       Delete a prompt
+  generate          Generate and save a CEP-based prompt set (--count, --languages en,ko, --instruction "...")
+  segments          List segment tags with prompt counts
   # from the command registry — generated, do not edit by hand
-  results           One prompt's measured answers per engine/market (latest check by default): whether we were named and where, other brands named, searches the engine ran, cited URLs, and the AI answer text (trimmed unless --full)
-  deleted           Deleted and untracked prompts (the restore list).
-  restore           Restore a deleted or untracked prompt.
-  research          A prompt's topic and market context for its region and language.
-  coverage          Tracked-prompt quota (used/limit) and which prompts count toward measurement.
-  experiments       Prompt experiment runs and their results (when experiments are on for this brand).
-  add-full          Add prompts with topic and regions, as the screen.
-  generate-full     Generate prompts with stages and business context, as the screen.
-  delete-many       Delete several prompts at once.
+  deleted            Deleted and untracked prompts (the restore list).
+  restore            Restore a deleted or untracked prompt.
+  research           A prompt's topic and market context for its region and language.
+  coverage           Tracked-prompt quota (used/limit) and which prompts count toward measurement.
+  experiments        Prompt experiment runs and their results (when experiments are on for this brand).
+  candidates         Candidate prompts: not measured weekly, no tracked-prompt slot, runnable individually
+  candidate-add      Add candidate prompts: {"prompts":[{"prompt":"...","language?":"ko","regions?":["KR"]}]}
+  candidate-promote  Move candidates into the weekly measured set: {"ids":["<promptId>"]}
+  candidate-demote   보관: move measured prompts back to candidates instead of deleting them: {"ids":["<promptId>"]}
+  delete-many        Delete several prompts at once.
 `,
-	"topics": `aeo topics <verb>
+	"traffic": `aeo traffic <verb>
 
-  list                    List active Topics and Prompt counts
-                          Optional: --include-archived
-  create                  Create a Topic (--name required, --description optional)
-  update <id>             Update a Topic (--revision required; --name and/or --description)
-  archive <id>            Archive an empty Topic with required --revision
-  restore <id>            Restore an archived Topic with required --revision
-  assign-prompts <id>     Reassign Prompts atomically to this Topic
-                          Required: --prompt-ids id1,id2
-  demand                  Read saved Topic demand, freshness, and next batch credit estimate (0 credits)
-  demand run              Refresh up to 30 stale Topics (1 credit; 30-day cache/active-job reuse 0)
-                          Required: --max-credits 0..100 (explicit per-run budget)
-  demand poll <jobId>      Read measurement outcome, including partial/unavailable results (0 credits)
+  summary           GA4 performance summary (--days 30|60|90|180|365, --format json|markdown)
+  search-console    Search Console queries and pages (--days, --source, --limit, --format json|markdown)
+  pages             Published page performance breakdown (--days, --published-only true)
+  article <id>      GSC and GA4 performance for one published article
+  events            GA4 events (--kind purchase|traffic, --days, --breakdown)
+  attribution       AI attribution report (--days, --detail)
+  indexing          URL inspection index status across search engines
   # from the command registry — generated, do not edit by hand
-  candidates        Start the demand-priced Topic candidate job (generate → price → rank, ~2-3 min)
-  candidates poll   Poll a Topic candidate job; returns each candidate with its evidence and a --demand-token to create it with
-  prompts           Write tracked Prompts for every active Topic that has none yet (~20-30 per run, capped by the plan's remaining slots)
-  prompts poll      Poll a Topic prompt-generation job
-  next              Suggest the next article topic to write
+  details                    The full GA4 report behind the Traffic tab detail cards: sources, landing pages by source, top pages, countries, devices, conversion funnel
+  journey                    AI engine traffic card: source → landing page → next page flows, and which landing pages are ours (ownership)
+  tracked-events             Custom tracked events the customer registered, with their counts over the window
+  citations                  AI citations of our published articles by article, engine and market (content attribution card)
+  ai-overview                Google AI Overview / AI Mode impressions from Search Console (GSC tab card), with collection status
+  explore                    The GSC and GA4 tabs' explorer: one source ranked by query/page/source/device with totals and country split
+  hero                       The Traffic headline chart's split: top 10 channels/devices/countries/subfolders for one session metric (sessions = AI-assistant sessions) with daily series; --breakdown device-daily = sessions per day per device (all, AI, search)
+  site                       Managed site edge metrics (visitors, AI and search crawler requests, referrers, pages, countries), stored traffic history, and the customer-site tracker (website tab)
+  home                       The Home traffic card: AI-referral sessions and, with --growth, the growth comparison the card shows.
+  ai-impressions check       Ask for Google AI impressions to be collected now (the report is traffic ai-overview).
+  ai-impressions disconnect  Stop collecting Google AI impressions.
+  ga-events                  The GA4 event catalog (every event name and count) the event picker shows.
+  conversion-events          Which GA4 events count as conversions on the traffic flow
+  conversion-events set      Replace the conversion events for one GA4 property (up to 10; [] = back to GA4 key events)
+  follow-up-events           Which GA4 events the traffic flow shows after each landing page
+  follow-up-events set       Replace the follow-up column events for one GA4 property (up to 10; [] = scroll and user_engagement).
+  ga-event                   One GA4 event's report with the screen's scope.
+  ga-overview                Live GA4 overview: totals, sources, top landing pages, over time.
+  report                     The full traffic report the Traffic screen builds (GA4 + Search Console).
+  page-ga                    GA4 stats for any page URL and dates.
+  page-gsc                   Search Console stats for any page URL and dates.
+  history                    Managed-site traffic history for a source.
 `,
-	"segments": `aeo segments <verb>
+	"sites": `aeo sites <verb>
 
-  list              List segment tags with prompt counts
+  list              List connected sites and social channels
+  add               Add a site or channel (--url required, --type, --label)
+  update <id>       Update a site/channel (--url, --type, --label, --publish-target)
+  delete <id>       Delete a non-primary site/channel
+  connect <id>      Generate OAuth URL to connect a channel in your browser
+  disconnect <id>   Disconnect OAuth integration
+  host              Managed site hostname routing and DNS status
+  template show     Inspect managed site template configuration
+  folders list      List managed site folders
+  google status     Show GA4 and Search Console connection status
 
-Notes:
-  - Tags are metadata/filtering only.
-  - Measurement is controlled per prompt with --status tracked|untracked.
-  - Legacy pause/resume segment commands return deprecation guidance.
-  - Tags are case-insensitive and lowercased on save.
+Types: shopify, cafe24, wordpress, vercel, linkedin, threads, reddit, instagram, x, website, custom
+  # from the command registry — generated, do not edit by hand
+  template read                 A numbered window of the captured page around a mark, a substring, or a line — quote patch anchors verbatim from here
+  template edit                 Change the captured page with exact-match patches (each FIND must match once)
+  template revisions            History of the captured page — captures, edits, rollbacks — with the numbers 'sites template rollback' takes
+  template rollback             Put an earlier revision of the captured page back, as a new revision, and republish it
+  template recapture            Capture the store page again from the live site (about 20s) and republish
+  google properties             List GA4 properties accessible to the connected Google account (for selection)
+  google sites                  List Search Console sites accessible to the connected Google account (for selection)
+  google set                    Select the GA4 property and/or GSC site for this domain (powers traffic pages and traffic search-console)
+  create                        Create the managed site for this brand (Sites screen).
+  remove                        Remove the managed site
+  indexing                      Whether search engines may index the managed site (open/hold).
+  indexing set                  Open or hold search-engine indexing of the managed site.
+  host preflight                Check whether a host can be bound (DNS, conflicts).
+  host connect-guide            Start here to connect the customer's own domain or subdomain to the managed site
+  host dns-guard                Run right after adding the record at the DNS provider: compares the zone's mail and site records (MX, TXT, apex/www/mail addresses, _dmarc) with the snapshot 'sites host connect-guide' took, and lists anything besides the new record that changed
+  host bind                     Bind a custom host to the managed site.
+  host verify-path              Verify a path-mode host serves our articles at the given path.
+  host unbind                   Remove the managed site's custom host.
+  locales set                   Set the managed site's languages.
+  folders create                Create a managed site folder.
+  folders update                Rename or move a managed site folder.
+  folders delete                Delete a managed site folder.
+  folders sync                  Sync managed site folders with the destination.
+  primary                       Make a destination the primary one.
+  settings set                  Save a destination's writing rules or the footer under its articles (the detail tabs sites update does not carry).
+  html                          A destination's captured HTML (or its capture status).
+  html capture                  Capture a destination's HTML now.
+  html apply                    Apply a captured HTML version to the destination.
+  preview                       A destination's captured preview status.
+  preview capture               Capture a destination preview now.
+  preview thumbnails            Preview thumbnails of every destination.
+  tone run                      Run a destination's tone analysis, as its Tone tab.
+  tone jobs                     Tone analysis jobs for this brand.
+  tone job                      One tone analysis job and its result.
+  tone delete                   Delete a tone analysis.
+  shopify locale-blog           Whether a Shopify destination is ready to publish one language (blog, template).
+  shopify locale-blog create    Create a Shopify blog for one language.
+  shopify locale-blog set       Use an existing Shopify blog for one language.
+  shopify locale-blog template  Set the Shopify template suffix for one language's blog.
+  click-preview                 Where visitors clicked on one managed-site page (the Sites visit view's click map).
+  request                       Ask the Aeolo team to add an integration (the Pro+ request button).
+  expansion                     Recommend more channels from the sources AI cites (the citation moments panel).
+  social-profile                The connected social account's profile.
+  custom-site tag               The verification meta tag to paste into a custom site's <head>.
+  custom-site check             Check whether a custom site serves our newest article.
+  custom-site provision         Issue a custom site's feed URL and channel-bound key before Verify, so the meta tag and the server-only AEOLO_KEY ship in one deploy
+  custom-site verify            Verify a custom site's meta tag and connect it (the Sites screen Verify button)
+  feed-key                      A verified custom site's feed key state (prefix, created) and its feed URL.
+  feed-key rotate               Issue a new channel-bound feed key and revoke the old one
+  wordpress site                A WordPress site's languages, default edition and translation linking (live probe).
+  shopify blogs                 The Shopify shop's blogs, to pick a publish target.
+  cafe24 boards                 The Cafe24 shop's boards, to pick a publish target.
+  cafe24 routes set             Route each language to a Cafe24 shop board.
+  cafe24 seo                    The Cafe24 store's SEO settings (title, meta, robots, llms.txt, sitemap).
+  cafe24 seo set                Save the Cafe24 store's SEO settings (live store).
+  cafe24 seo restore            Restore the Cafe24 store's original SEO settings from the saved backup.
+  cafe24 seo link-sitemap       Add our sitemap line to each Cafe24 shop's robots.txt.
+  requests                      Integration requests sent to the Aeolo team and their state.
+  cafe24 shops                  The Cafe24 mall's shops (languages) for routing and SEO.
+  wordpress categories          The WordPress site's categories, to pick a publish target.
+  detect                        What platform/stack a site runs (the add-site form's detection).
+  shopify detect                The myshopify host behind a store URL.
+  shopify status                A Shopify destination's connection: connected, shop and target blog.
+  all                           Destinations exactly as the Sites screen lists them (all columns; managed sites only where enabled).
+  google channel                Google connection and bindings for one site (inherited or its own).
+  google properties-for         GA4 properties selectable for one site.
+  google sites-for              Search Console sites selectable for one site.
+  articles                      What the managed site actually serves, with folder counts.
+  template example              The managed site's rendered example page (inspect view).
+  template write                Write the whole managed-site template (site template edit patches parts).
+  connection create             Add a destination as the Sites screen (reuses an unserved row, stamps the stack, auto-verifies custom sites).
+  cafe24 board set              Set the Cafe24 board, updating the default shop's language routes too.
+  wordpress category set        Set or clear the WordPress category.
+  shopify access                State of a Shopify app-setup request and, once ready, the install link.
+  shopify access request        Ask the Aeolo team to set up the store-specific Shopify app (the connect modal's request step).
 `,
-	"metrics": `aeo metrics <verb>
+	"seo": `aeo seo <verb>
 
-  article <id>      Detailed article stats
-  overview          Retired; same output as "traffic pages"
-  traffic           Retired; same output as "traffic search-console"
+  audit             Show site technical SEO audit report
+  audit run         Start a site foundation audit (--max-pages N, --channel-id <id>)
+  audit poll <jobId>
+                    Poll a background audit job
+  indexing <id>     Toggle automatic Search Console/IndexNow indexing (--enabled true|false)
+  probe             Probe live robots.txt, sitemap.xml, llms.txt, and IndexNow key
+  sitemap status    Inspect sitemap configuration and status
+  sitemap submit    Submit sitemap to search engines
+  trend             Technical SEO score trend over time
+  # from the command registry — generated, do not edit by hand
+  indexnow key      Adopt the IndexNow key a site already serves (as the Indexing screen's key step).
+  indexnow submit   Send a site's article URLs to IndexNow now (Bing/Naver/Yandex only — Google ignores IndexNow; does NOT replace GSC manual URL indexing).
+  audit history     Past site-audit runs, optionally for one site (the audit tab's history).
+  audit show        One past site-audit run in full.
+  status            The Indexing screen's scope status: connection, sitemap linked in robots, on-read sitemap reconcile.
+  audit latest      The latest audit for one site, as the audit tab.
 `,
-	"measure": `aeo measure <verb>
+	"content": `aeo content <verb>
 
-  content <id>      Detailed article stats
-  overview          Retired; same output as "traffic pages"
-  traffic           Retired; same output as "traffic search-console"
-  visibility        Retired; same output as "visibility insights"
-  report            Submit command execution diagnostics
-                    Flags: --command (required), --status-code, --response-body, --context
-`,
-	"publish": `aeo publish <verb>
-
+  list              List content items (--status, --limit, --offset)
+  feed              Content Feed URLs + JSON Feed contract
+  get <id>          Get article content (--head, --blocks, --block <id>)
+  review <id>       Load review workspace (article + brand + audit context)
+  review-run <id>   Queue a quality review (--key <UUID> required)
+  review-result <id>
+                    Read quality review status and result (--job <UUID> optional)
+  approval <id>     Read current publication approval, fingerprint and blockers
+  approve <id>      Record approval (--fingerprint <32 hex> --confirm required)
+  import            Import an agent-written draft article (--title, --body or --body-file,
+                    --type, --keywords, --language, --meta-description, --edition-of <id>,
+                    --target-channel <id>, --folder /path or --folder-id <id>)
+  generate          Start Aeolo server-side writing job (--prompt or --prompt-file,
+                    --mode fast|default|deep, --language, --target-channel <id>, --folder /path)
+  jobs              List active writing jobs (--all)
+  update <id>       Update article (--status, --title, --meta-description, --keywords,
+                    --body, --body-file, --patch "search>>>replace" [--yes],
+                    --thumbnail-url <url>, --clear-thumbnail, --target-channel, --folder)
   preview <id>      Generate preview link
-  deploy <id>       Deploy an approved article to a publish destination
-                    Flags: --target shopify|blog|wordpress|cafe24|pangolingo,
-                           --channel <id> (its type decides the target when --target is omitted)
-  redeploy <id> [--force]  Push the current article back in place (destination auto-detected)
+  deploy <id>       Publish approved article (--target shopify|blog|wordpress|cafe24|pangolingo, --channel <id>)
+  redeploy <id>     Push current article back in place (--force)
+  strategy          Show Content Strategy
+  strategy update   Update Content Strategy (--manifest; warnings: --force --review-token)
+  data-sources      Show Source Guide
+  data-sources update
+                    Update Source Guide (--data-sources; warnings: --force --review-token)
+  reference analyze Analyze reference content (--url, --media, --language)
+  reference style   Read selected reference style evidence (--url, --provider)
+  reference poll <jobId>
+                    Poll reference analysis job
+  sources list      List registered content source channels
+  sources youtube <url>
+                    Verify YouTube video metadata and captions before embedding
+  topics list       List active Topics (--include-archived)
+  topics demand     Read Topic demand; run with 'topics demand run --max-credits <N>'
+  topics next       Suggest the next article topic to write
+  posts list        List channel posts (--platform, --status, --limit)
   # from the command registry — generated, do not edit by hand
-  thumbnail         Push only the cover image to the live post (body and title untouched).
-  batch             Deploy several articles to one destination at once.
-  shopify           Deploy to Shopify as the screen (also hosted-published articles).
+  reference video              Analyze a short-form video URL (uses production credits)
+  editions                     Write one locale edition of an article (--language en|ko|ja|zh-Hans|zh-Hant|es|id|vi|th|de|fr|hi|ar|it|nl|pl|ru required; uses production credits)
+  posts get                    Get a channel post by ID
+  posts delete                 Delete a channel post
+  posts analyze                Queue channel/reference analysis from a URL (uses production credits)
+  slug                         Change an article's URL slug
+  unpublish                    Remove a deployed article from its platform (shopify/blog/wordpress/cafe24/pangolingo/lawtalk, auto-detected; --target to force) and reset it to draft
+  delete                       Soft-delete an article (drops out of lists; restorable)
+  job cancel                   Delete a finished writing job and its events (only when not pending/running — active jobs must finish or fail first)
+  topics create                Create a manual first-class Topic
+  topics demand run            Measure up to 30 stale Topics for 1 credit per batch
+  topics demand poll           Read a demand measurement job and its coverage, including partial or unavailable results
+  topics candidates            Start the demand-priced Topic candidate job (generate → price → rank, ~2-3 min)
+  topics candidates poll       Poll a Topic candidate job; returns each candidate with its evidence and a --demand-token to create it with
+  topics prompts               Write tracked Prompts for every active Topic that has none yet (~20-30 per run, capped by the plan's remaining slots)
+  topics prompts poll          Poll a Topic prompt-generation job
+  topics update                Update Topic name or description with optimistic concurrency
+  topics archive               Archive an empty Topic; move active Prompts first
+  topics restore               Restore an archived Topic with optimistic concurrency
+  topics assign-prompts        Atomically reassign 1-100 same-domain Prompts to an active Topic
+  reference delete             Delete a reference analysis job (or a reference-style/channel-voice job — auto-detected)
+  reference-policy             Show how published articles render external evidence (standard = inline source links required; first_party = prose attribution, no outbound links)
+  reference-policy update      Set the reference policy (--policy standard|first_party)
+  research list                Research plans and their briefs (status, briefs written, sources).
+  research log                 One research plan's run log.
+  research write               Start writing the article for brief N of a research plan (credit-metered like content generate).
+  research delete              Delete a research plan (the screen's rules on which plans may be deleted apply).
+  planning allocation          Planning allocation: the topic mix ratios, expected revision and per-channel overrides.
+  planning allocation set      Save the planning allocation (send the revisions you read; both are required for a channel override).
+  planning allocation reset    Drop a channel's allocation override back to the domain default.
+  planning settings            The composer's planning settings (method, language, channel defaults).
+  planning preview             Next-topic candidates for one planning method, as the Planning screen previews them.
+  planning choices             Topics queued as the next articles (the Planning screen's queue).
+  planning theses              Build (or read cached) topic theses for a language and market, as the Planning screen does
+  competitors list             Ranking of the websites AI answers cited (news media, directories and other brands' sites alike, by kind), with playbook status (active/archived)
+  competitors show             One competitor's insights (what they publish and where they win).
+  competitors learning         Stored cross-article learning for one competitor (never generated on read).
+  competitors activate         Activate a competitor playbook.
+  competitors archive          Archive a competitor playbook.
+  competitors plan             Create a content plan from a competitor (as the screen's "plan from competitor").
+  history                      An article's revision history (who/when/what changed).
+  revision                     One stored revision of an article.
+  revision restore             Restore an article to a stored revision (the current text is kept as a new revision).
+  refresh                      Refresh state of a published article: the live text, the latest refresh job, its draft (compare before applying), applied refreshes and when the next one is allowed (28 days apart).
+  refresh start                Start a refresh of a published article: writes an improved draft of the same article (same URL, same reader question) for review
+  refresh apply                Replace the live article with its reviewed refresh draft and push it to the site
+  refresh verify               Check that the live page now shows the applied refresh (fetches the public URL; the result is kept on the refresh)
+  comments                     Comment threads on an article (anchors, messages, status).
+  comments create              Start a comment thread on a quoted passage.
+  comments reply               Reply in a comment thread.
+  comments update              Resolve/reopen or edit a comment thread.
+  comments delete              Delete a comment thread.
+  schedule                     Book timed publishing for articles (the Articles screen's schedule)
+  unschedule                   Cancel booked timed publishing.
+  job stop                     Stop a writing job that is still running (content job cancel only deletes finished jobs).
+  job retry                    Retry a failed writing job with its original inputs (credit-metered).
+  edition manual               Add an empty locale edition to write by hand (no credits; content editions generates one).
+  batch                        Change several articles at once, as the Articles screen's selection bar does.
+  batch delete                 Delete several articles at once
+  legal                        An article's regulatory/legal review state: submissions, findings and who approved.
+  og-assets                    The cover frame and sharing-card template assets (logo, background, frame).
+  og-preview                   Render the sharing-card/cover template preview for a sample title.
+  journal                      Publication review journal: what was reviewed, changed and approved, or (--queue) what waits for review.
+  writing review-language      The language reviewers read one blog destination's drafts in (the brand default unless that site overrides it).
+  writing review-language set  Override the review language for one blog destination (the brand default is brand settings set writing_review_language).
+  writing planning-overview    The planning overview the agent panel shows: what the next articles are built from, for the brand or one site.
+  writing regulatory           One site's regulatory review setting (the brand default unless that site overrides it).
+  writing regulatory set       Override the regulatory review for one site.
+  writing inputs               Which inputs writing uses (brand notes, strategy, sources, web search…) and their state.
+  writing inputs set           Turn one writing input on/off or change it, as the screen's switchboard.
+  writing web-search           Web research scope for writing (allowed/blocked sources).
+  writing web-search set       Save the web research scope
+  sources documents            Ingested source documents (articles, videos, Drive docs).
+  sources document             One ingested source document.
+  sources suggestions          Suggested source candidates and which are reserved.
+  sources add                  Register a source channel (site, YouTube, Instagram…).
+  sources update               Mark a source as the brand's own channel or someone else's.
+  sources usage                Switch a source on or off for writing.
+  sources delete               Remove a source channel from the library.
+  sources article              Ingest one web article as a source document.
+  sources video                Ingest one video (transcript) as a source document.
+  sources convert              Turn a source document into an article draft, as the screen's convert.
+  sources reserve              Reserve a suggested source for the next article.
+  sources unreserve            Release a reserved source.
+  topic-preview                The topic the composer would write next for one language and destination.
+  journal approve              The review journal's general publication approval for an article (not the professional legal approval)
+  family                       An article's language family: the original and every edition with status (the edition switcher).
+  schema                       The structured data (JSON-LD) the article ships with.
+  images                       Images linked to an article (the thumbnail picker).
+  pull-wordpress               Copy the live WordPress post back into the article (the fix when a redeploy refuses with REMOTE_MODIFIED).
+  unpublish-pangolingo         Withdraw an article and its editions from a Pango Lingo newsroom (the dashboard route; content unpublish now also reaches Pango Lingo through it).
+  competitors merges           Competitor merge groups (names merged into one brand), revision and rebuild job.
+  competitors merge            Merge competitor names into one brand, as the rankings card.
+  competitors unmerge          Undo a competitor merge.
+  competitors blocklist        Excluded competitor names for this domain (brand_name_blocklist) and rebuild status.
+  competitors block            Exclude a non-brand or unwanted competitor name from visibility rankings and future extraction.
+  competitors unblock          Restore an excluded competitor name back into rankings.
+  planning strategist          The planning strategist's plan and its conversation (/contents/strategist).
+  planning strategist ask      One turn of the planning strategist (it may revise the plan).
+  sources videos               A source channel's videos with ingest state (the video picker).
+  sources collect              Collect an Instagram source channel now.
+  sources reserve-item         Reserve a source item that has no candidate row yet.
+  sources brief                Pull a writing brief out of a source document.
+  sources drive-folder         Register a Google Drive folder as a source channel.
+  sources drive-document       Import one Google Drive document as a source document.
+  reference jobs               Reference analysis jobs for one media type (visual_asset, instagram_reels, …), as the reference panels list them.
+  writing models               Which AI vendor writes each writing stage.
+  competitors track            Track a competitor for comparison (the comparison picker's add).
+  competitors tracked          Tracked competitors as the comparison picker lists them.
+  search                       The Articles list with every filter, sort and page the screen uses
+  detail                       The whole article row as the editor loads it, with its source documents.
+  performance                  An article's performance panel: citations, traffic, Search Console, reading.
+  jobs all                     Writing jobs as the screen lists them, with events and config.
+  patch                        Edit an article with every field the editor saves.
+  begin-edit                   Open a review revision of an approved article without touching the live version.
+  draft                        Create a blank draft (the New article button).
+  approve-deploy               Approve and deploy an article in one step, as the Articles screen.
+  publish-at                   Publish to a destination, or mark the article published at an external URL.
+  comments agent               Ask the editor's AI to answer a comment thread with a proposed patch (chat-metered).
+  publish thumbnail            Push only the cover image to the live post (body and title untouched).
+  publish batch                Deploy several articles to one destination at once.
+  publish shopify              Deploy to Shopify as the screen (also hosted-published articles).
+  writing documents            The three writing documents (notes, strategy, policy) and their snapshot hash.
+  writing documents save       Review or save one writing document with the screen's stale-check.
+  posts update                 Edit a social post as its detail panel saves it.
 `,
-	"billing": `aeo billing <verb>
+	"images": `aeo images <verb>
 
-  subscription      Show current subscription, tier, and credit summary
-  credits           Show the latest credit ledger entry (balance: account subscription)
-  ledger            Show credit ledger entries
-                    Flags: --days (default 30), --limit (default 50)
-`,
-	"drive": `aeo drive <verb>
-
-  list                          List Google Drive files (--folder <id>)
-  read <file_id>                Read a file (text export; Docs/Sheets/PDF/DOCX/XLSX)
-  download <file_id> [-o path]  Stream raw bytes to disk (pptx, large files, anything binary)
-`,
-	"reference": `aeo reference <verb>
-
-  analyze           Start a reference analysis job (10 credits; 15 for instagram_reels/tiktok_reels)
-                    Required: --url, --media
-                    Media: linkedin_post, threads_post, visual_asset, instagram_reels, tiktok_reels
-                    Optional: --language
-  style             Read selected reference style evidence
-                    Optional: --url (omitted: the domain's own channel voice),
-                              --provider blog|threads|instagram|tiktok (LinkedIn posts count as blog)
-  poll <jobId>      Poll a reference analysis job
-  # from the command registry — generated, do not edit by hand
-  delete            Delete a reference analysis job (or a reference-style/channel-voice job — auto-detected)
-  jobs              Reference analysis jobs for one media type (visual_asset, instagram_reels, …), as the reference panels list them.
-`,
-	"video": `aeo video <verb>
-
-  analyze           Analyze a short-form video URL synchronously (15 credits)
-                    Required: --url
-                    Optional: --media instagram_reels|tiktok_reels, --mime-type
-
-  generate          RETIRED 2026-07-27 — the server answers 410 (no credits charged)
-
-  poll              Check status + result URLs of visual generation jobs
-                    (same endpoint as 'aeo image poll')
-                    Usage: aeo video poll <jobId> [jobId...]
-`,
-	"products": `aeo products
-
-  List domain products with IDs (catalog source for 'aeo image swap').
-  # from the command registry — generated, do not edit by hand
-  discover          Crawl the domain sitemap for candidate PDP URLs to add (read-only; flags URLs already in the catalog)
-  rescan            Re-scrape every product PDP (up to 30) to backfill/refresh media, title, image, price
-`,
-	"product": `aeo product <verb>
-
-  list              Same as 'aeo products'
-  add               Add a product by PDP URL (scrapes title/image/price)
-                    Required: --pdp <url>
-`,
-	"image": `aeo image <verb>
-
-  swap              Composite ONE catalog product into a reference scene (5 credits)
-                    Renders the product's og_image verbatim — a retail-box packshot
-                    makes a box ad. No clean standalone cut? Use 'generate --product'.
-                    Required: --content <id>, --product <id>, --reference <url>
-                    Optional: --no-persist (don't save to content_history)
-                    Async — returns a job ID; poll with 'aeo image poll'
+  gallery           List generated gallery assets (--type image|video, --limit N)
   upload            Upload a local image to the thumbnail bucket (no credits)
-                    Required: --file <path>
-                    Optional: --content <id> (pin as thumbnail), --mime-type (auto from extension)
-                    Limits: image must be ≤25 megapixels (Shopify article cap)
-  generate          Generate cover/gallery image(s) (5 credits per candidate)
-                    Required: --prompt <text>, or --recommend <contentId> to compose
-                              the scene from that article's own visual brief
-                    Conditioning: --product <id,id> (catalog product IS the subject —
-                              turns on product-fidelity grammar), --subject-policy
-                              feature|ambient, --subject-ref url,url (reproduce exactly),
-                              --style-ref url,url (look only), --ref url,url (role-free),
-                              --brand-style (brand mood board; read it with 'aeo strategy visual')
-                    Optional: --model nano-banana-2-1|nano-banana-pro|gpt-image-2|gpt-image-2-5-flare (default nano-banana-2-1),
-                              --sweep N (1-8 candidates — sweep, then curate by eye),
-                              --aspect (default 16:9), --resolution
-                    Async — returns job IDs; poll with 'aeo image poll'
-  poll              Check status + result URLs of image generation jobs
-                    Usage: aeo image poll <jobId> [jobId...]
+                    Required: --file <path> (--content <id>, --mime-type)
+  generate          Generate cover/gallery image(s) (credit-metered)
+                    Required: --prompt <text> or --recommend <contentId>
+                    Optional: --product <id,id>, --subject-policy feature|ambient,
+                              --subject-ref url,url, --style-ref url,url, --ref url,url, --brand-style,
+                              --model nano-banana-2-1|nano-banana-pro|gpt-image-2|gpt-image-2-5-flare,
+                              --sweep N, --aspect 16:9, --resolution
+  swap              Composite ONE catalog product into a reference scene
+                    Required: --content <id>, --product <id>, --reference <url>
+  poll <jobId...>   Check status + result URLs of visual generation jobs
+  style             Show visual style guide and mood board
+  style update      Update visual style guide (--description, --keywords)
+  link              Link a gallery image to an article
   # from the command registry — generated, do not edit by hand
-  gallery           List generated gallery assets for the domain (--type image|video, default image; --limit N, default 20)
+  set-thumbnail     Pin an external thumbnail URL after validating image size
   gallery delete    Delete a generated gallery asset by ID
-  generate-full     Generate images with every option the composer sends, linked to an article
-  link              Link a gallery image to an article in a role (thumbnail candidate, selected, related).
   gallery browse    The gallery with the screen's paging and date filters.
+  style save        Save the visual style with every field the screen edits.
 `,
-	"post": `aeo post <verb>
+	"automation": `aeo automation <verb>
 
-  list              List channel posts
-                    Flags: --platform, --status, --limit, --offset
-  analyze           Crawl a channel/reference URL and queue reference style analysis (5 credits)
-                    Required: --url
-                    Optional: --provider blog|threads|tiktok|instagram, --mode owned|reference, --limit
-  get <id>          Get a channel post by ID
-  import            Import a channel post draft
-                    Required: --platform, --body (or --posts JSON array)
-                    Optional: --title, --post-type, --target, --content-id, --channel-id
-  delete <id>       Delete a channel post
+  schedules         List visibility and content automation schedules
+  schedule set      Update an automation schedule
+  calendar          View upcoming scheduled runs (--month YYYY-MM)
+  # from the command registry — generated, do not edit by hand
+  schedules save    Save Automation schedules with every field the screen edits (per-destination target_channel_id, engines, articleLength, locales, reference, hero_sweep, research/locale task rows)
+`,
+	"reports": `aeo reports <verb>
+
+  monthly           Read stored monthly report (--month YYYY-MM | --start/--end, --time-zone)
+  check <checkId>   Read stored report for one visibility check
+  opportunities     Read top visibility + Search Console opportunities (--limit N)
+  share             Issue a protected share link for the Reports dashboard
+  snapshot          Freeze a rendered report (--type, --html, --access-mode, --password, --expires)
+  pdf               Download a PDF report (--month YYYY-MM)
+  delivery          Show email report delivery settings
+  layouts           List saved report layout presets
+  discover          List Discover research sessions
+  # from the command registry — generated, do not edit by hand
+  pdf-html          Render self-contained HTML to an A4/Letter PDF via the server Playwright engine (SSRF-guarded, SHA-256 idempotent cache) and return a temporary signed download URL (1 hour)
+  delivery set      Turn report emails on/off and replace recipients, language and time zone
+  layout-create     Save a report layout preset (a report template): {name,spec:{version:2,blocks:[{id,type:"section",section,width:"full"|"half"}],only?:true,period?:"latest"|"this_month"|"last_month"|"last_7"|"last_30"|"last_90"}}
+  layout-update     Update a report layout preset
+  discover show     Read one Discover research session's stored findings, scores, demand data, URL audits, and shareable report links.
+`,
+	"team": `aeo team <verb>
+
+  show              Show your team, members, pending invitations, and joined teams
+  members           List members of the selected domain
+  invite            Invite a teammate (--email <email> --role editor|viewer)
+  role <userId>     Update teammate role (--role editor|viewer)
+  remove <userId>   Remove a teammate
+  invitations       List your pending team invitations
+  rename            Rename your team (--name <name>)
+  # from the command registry — generated, do not edit by hand
+  members invitations    Pending invitations of this domain (email, role, expiry)
+  invite-link            Create a one-time team invite link with no email and no mail
+  invite-cancel          Cancel a pending invitation to your team.
+  leave                  Leave a team you joined (owner_id from 'team show')
+  members invite         Invite to this domain only; for every domain of the team use 'team invite'
+  members invite-link    Create an invite link addressed to one email, without sending mail
+  members invite-cancel  Cancel a pending invitation.
+  members role           Change a member's role (owners only; the last owner cannot be demoted)
+  members remove         A team member is removed with 'team remove'
+  invitations decline    Decline an invitation addressed to the signed-in user.
+  invitations accept     Accept an invitation from its link token (joins that brand).
+`,
+	"account": `aeo account <verb>
+
+  whoami            Show signed-in user (email, tier, trial days)
+  subscription      Show current subscription, tier, and credit balance (--full)
+  ledger            Show credit ledger entries (--days 30, --full)
+  plans             Show purchasable plans and pricing
+  me                Show user profile metadata
+  chat-usage        Show agent chat usage meter for the selected domain
+  feedback <msg>    Send feedback or bug report to the Aeolo team
+  # from the command registry — generated, do not edit by hand
+  agency-request    Join the execution-agency matching waitlist (Earned Media early access)
+`,
+	"diag": `aeo diag <verb>
+
+  report            Report CLI execution diagnostics (--command <cmd>, --status-code, --response-body, --context)
+`,
+	"screens": `aeo screens [<noun>]
+
+  List dashboard-screen commands, optionally filtered by canonical noun.
 `,
 	"auth": `aeo auth <verb>
 
   login             Authenticate via browser (--api-base)
   status            Show credentials
   logout            Clear credentials
-`,
-	"config": `aeo config <subcommand>
-
-  data-sources         Show Source Guide
-  data-sources update  Update Source Guide (--data-sources; warnings: --force --review-token)
-  # from the command registry — generated, do not edit by hand
-  glossary                 Show the brand's approved per-locale term renderings, for example 써마지 → 热玛吉 in Simplified and 鳳凰電波 in Traditional
-  glossary update          Replace the terminology glossary (--glossary '<json>')
-  reference-policy         Show how published articles render external evidence (standard = inline source links required; first_party = prose attribution, no outbound links)
-  reference-policy update  Set the reference policy (--policy standard|first_party)
-`,
-	"report": `aeo report
-
-  Report command execution to the server.
-  Flags: --command (required), --status-code, --response-body, --context
-  # from the command registry — generated, do not edit by hand
-  share             Issue a protected share URL using the same cards, charts and layout as Reports (latest period and default layout unless specified)
-  snapshot          Create a shareable report link — freeze a rendered report (--type audit|visibility|traffic|prompts|performance, --html required) and mint a secret/password share URL (--access-mode, --password, --expires 7|30|90|never, --locale)
-  monthly           The stored report on the Reports screen for a month (default: this month, UTC) or a date range: score, trend, what changed, traffic, work completed, index status, per-engine scores
-  delivery          Report email delivery: on/off and recipients.
-  delivery set      Turn report emails on/off and replace recipients, language and time zone
-  layouts           Saved report layout presets for the selected brand
-  layout-create     Save a report layout preset: {name,spec:{version:2,blocks:[{id,type:"section",section,width:"full"|"half"}]}}
-  layout-update     Update a report layout preset
-  check             The stored report for one visibility check (reads the stored copy; does not generate).
-  saved             Saved AI-written reports; with an id, open one.
-  opportunities     Opportunities that cross AI visibility with Search Console (the traffic report's gap-first list).
-  snapshot-full     Create or rotate a shared report link with every option the screen sends.
-`,
-	"feedback": `aeo feedback [<message>]
-
-  Send feedback (bug, idea, anything) to the Aeolo team. Message is delivered
-  to the team's #feedback channel and stored in the database.
-
-  Usage:
-    aeo feedback "your message here"   # one-shot
-    aeo feedback                       # opens $EDITOR for longer messages
 `,
 }
 
@@ -1411,195 +1346,6 @@ func printSubUsage(cmd string) {
 		fmt.Print(u)
 	} else {
 		fmt.Print(usage)
-	}
-}
-
-func accountLedgerPath(args []string) string {
-	days := 30
-	if v := findFlag(args, "--days"); v != "" {
-		fmt.Sscanf(v, "%d", &days)
-		if days <= 0 {
-			days = 30
-		}
-	}
-	limit := findFlag(args, "--limit")
-	if limit == "" {
-		limit = "50"
-	}
-	end := time.Now().UTC()
-	start := end.AddDate(0, 0, -days)
-	return "/account/credits/ledger?start=" + url.QueryEscape(start.Format(time.RFC3339)) +
-		"&end=" + url.QueryEscape(end.Format(time.RFC3339)) +
-		"&limit=" + url.QueryEscape(limit)
-}
-
-func runAccountCommand(args []string) {
-	if len(args) < 1 || wantsHelp(args) {
-		printSubUsage("account")
-		return
-	}
-	switch args[0] {
-	case "whoami":
-		run("/whoami", "GET", nil, "")
-	case "subscription", "status":
-		run("/account/subscription", "GET", nil, "")
-	case "credits":
-		run("/account/credits/ledger?limit=1", "GET", nil, "")
-	case "ledger":
-		run(accountLedgerPath(args), "GET", nil, "")
-	default:
-		// Unknown verb for a noun this binary knows. The command registry lives
-		// on the server and can grow without this table; hand it to the router
-		// that has the whole list instead of guessing it is a typo.
-		proxyCommand(append([]string{"account"}, args...), "")
-	}
-}
-
-func runVisibilityCommand(args []string, domainID string, defaultShow bool) {
-	if len(args) < 1 {
-		if defaultShow {
-			// The snapshot read was retired 2026-11-03; `visibility insights` is the AI search tab.
-			proxyCommand([]string{"visibility", "insights"}, domainID)
-		} else {
-			printSubUsage("visibility")
-		}
-		return
-	}
-	if wantsHelp(args) {
-		printSubUsage("visibility")
-		return
-	}
-	switch args[0] {
-	case "summary":
-		proxyCommand(append([]string{"visibility"}, args...), domainID)
-	case "show":
-		proxyCommand(append([]string{"visibility", "insights"}, args[1:]...), domainID)
-	case "history":
-		path := "/visibility/history"
-		if limit := findFlag(args, "--limit"); limit != "" {
-			path += "?limit=" + limit
-		}
-		run(path, "GET", nil, domainID)
-	case "run":
-		runVisibilityCheck(args, domainID)
-	case "poll":
-		requireArg(args, 1, "aeo diagnose visibility poll <jobId>")
-		run("/visibility-check/"+args[1], "GET", nil, domainID)
-	case "check":
-		if len(args) < 2 {
-			fmt.Fprintln(os.Stderr, "Usage: aeo visibility check <run|poll>")
-			os.Exit(1)
-		}
-		switch args[1] {
-		case "run":
-			runVisibilityCheck(args, domainID)
-		case "poll":
-			requireArg(args, 2, "aeo visibility check poll <jobId>")
-			run("/visibility-check/"+args[2], "GET", nil, domainID)
-		default:
-			fmt.Fprintf(os.Stderr, "Unknown visibility check command: %s\n", args[1])
-			os.Exit(1)
-		}
-	default:
-		// Unknown verb for a noun this binary knows. The command registry lives
-		// on the server and can grow without this table; hand it to the router
-		// that has the whole list instead of guessing it is a typo.
-		proxyCommand(append([]string{"visibility"}, args...), domainID)
-	}
-}
-
-func runVisibilityCheck(args []string, domainID string) {
-	if !carriesOnly(args, "--engines", "--limit", "--prompt-ids", "--prompts") {
-		// --location and later registry flags. The full argv, so `diagnose
-		// visibility run` and `visibility check run` reach the router as typed.
-		proxyCommand(os.Args[1:], domainID)
-		return
-	}
-	// No --engines: omit the field so the server applies its canonical default
-	// (DEFAULT_VISIBILITY_ENGINES), same as the proxied router path.
-	body := map[string]any{}
-	if engines := findFlag(args, "--engines"); engines != "" {
-		engineParts := strings.Split(engines, ",")
-		for i, p := range engineParts {
-			engineParts[i] = strings.TrimSpace(p)
-		}
-		body["engines"] = engineParts
-	}
-	if v := findFlag(args, "--limit"); v != "" {
-		var limit int
-		fmt.Sscanf(v, "%d", &limit)
-		if limit > 0 {
-			body["limit"] = limit
-		}
-	}
-	if v := findFlag(args, "--prompt-ids", "--prompts"); v != "" {
-		body["promptIds"] = splitCSV(v)
-	}
-	enginesJSON, _ := json.Marshal(body)
-	run("/visibility-check", "POST", enginesJSON, domainID)
-}
-
-func runAuditCommand(args []string, domainID string, defaultReport bool) {
-	if len(args) < 1 {
-		if defaultReport {
-			run("/audit-report", "GET", nil, domainID)
-		} else {
-			printSubUsage("audit")
-		}
-		return
-	}
-	if wantsHelp(args) {
-		printSubUsage("audit")
-		return
-	}
-	switch args[0] {
-	case "show":
-		run("/audit-report", "GET", nil, domainID)
-	case "run":
-		body := map[string]any{}
-		if v := findFlag(args, "--max-pages"); v != "" {
-			var pages int
-			fmt.Sscanf(v, "%d", &pages)
-			if pages > 0 {
-				body["maxPages"] = pages
-			}
-		}
-		if v := findFlag(args, "--channel-id", "--channel"); v != "" {
-			body["channelId"] = v
-		}
-		data, _ := json.Marshal(body)
-		run("/audit-run", "POST", data, domainID)
-	case "poll":
-		requireArg(args, 1, "aeo audit poll <jobId>")
-		run("/jobs/"+args[1], "GET", nil, domainID)
-	default:
-		// Unknown verb for a noun this binary knows. The command registry lives
-		// on the server and can grow without this table; hand it to the router
-		// that has the whole list instead of guessing it is a typo.
-		proxyCommand(append([]string{"audit"}, args...), domainID)
-	}
-}
-
-func runMetricsCommand(args []string, domainID string) {
-	if len(args) < 1 || wantsHelp(args) {
-		printSubUsage("metrics")
-		return
-	}
-	switch args[0] {
-	case "overview":
-		// `metrics overview` and `metrics traffic` were retired 2026-11-03 into
-		// the Traffic screen reads.
-		proxyCommand(append([]string{"traffic", "pages"}, args[1:]...), domainID)
-	case "article", "content":
-		requireArg(args, 1, "aeo measure content <id>")
-		run("/metrics/article/"+args[1], "GET", nil, domainID)
-	case "traffic":
-		proxyCommand(append([]string{"traffic", "search-console"}, args[1:]...), domainID)
-	default:
-		// Unknown verb for a noun this binary knows. The command registry lives
-		// on the server and can grow without this table; hand it to the router
-		// that has the whole list instead of guessing it is a typo.
-		proxyCommand(append([]string{"metrics"}, args...), domainID)
 	}
 }
 
@@ -1674,38 +1420,6 @@ func truncateForPrompt(value string) string {
 	return collapsed[:max] + "…"
 }
 
-func runReportCommand(args []string, domainID string) {
-	if wantsHelp(args) {
-		printSubUsage("report")
-		return
-	}
-	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
-		// `report snapshot` and any other verb belong to the router; only the
-		// flag-only form is the diagnostics log below.
-		proxyCommand(append([]string{"report"}, args...), domainID)
-		return
-	}
-	reportCmd := findFlag(args, "--command")
-	if reportCmd == "" {
-		fmt.Fprintln(os.Stderr, "Error: --command required")
-		os.Exit(1)
-	}
-	reportBody := map[string]any{"command": reportCmd}
-	if sc := findFlag(args, "--status-code"); sc != "" {
-		var code int
-		fmt.Sscanf(sc, "%d", &code)
-		reportBody["statusCode"] = code
-	}
-	if rb := findFlag(args, "--response-body"); rb != "" {
-		reportBody["responseBody"] = rb
-	}
-	if ctx := findFlag(args, "--context"); ctx != "" {
-		reportBody["context"] = ctx
-	}
-	reportJSON, _ := json.Marshal(reportBody)
-	runSilent("/report", "POST", reportJSON, domainID)
-}
-
 func positiveIntFlag(args []string, name string, required bool) (int, bool, error) {
 	raw := findFlag(args, name)
 	if raw == "" {
@@ -1748,107 +1462,6 @@ func topicMutationBody(args []string, status string) ([]byte, error) {
 	return data, nil
 }
 
-func runTopicsCommand(args []string, domainID string) {
-	if len(args) < 1 || wantsHelp(args) {
-		printSubUsage("topics")
-		return
-	}
-	switch args[0] {
-	case "demand":
-		if len(args) > 1 && args[1] == "run" {
-			raw := findFlag(args, "--max-credits")
-			budget, err := strconv.Atoi(raw)
-			if raw == "" || err != nil || budget < 0 || budget > 100 {
-				fmt.Fprintln(os.Stderr, "Error: --max-credits is required and must be an integer from 0 to 100")
-				os.Exit(1)
-			}
-		}
-		if len(args) > 1 && args[1] == "poll" && (len(args) < 3 || strings.TrimSpace(args[2]) == "" || strings.HasPrefix(args[2], "-")) {
-			fmt.Fprintln(os.Stderr, "Error: jobId required. Usage: aeo topics demand poll <jobId>")
-			os.Exit(1)
-		}
-		// Keep demand scope, billing, and outcome formatting on the same router
-		// used by MCP. The CLI only rejects unsafe arguments before dispatch.
-		proxyCommand(append([]string{"topics"}, args...), domainID)
-	case "list":
-		path := "/topics"
-		if hasFlag(args, "--include-archived") {
-			path += "?includeArchived=true"
-		}
-		run(path, "GET", nil, domainID)
-	case "create":
-		name := strings.TrimSpace(findFlag(args, "--name"))
-		if name == "" {
-			fmt.Fprintln(os.Stderr, "Error: --name is required")
-			os.Exit(1)
-		}
-		body := map[string]any{"name": name}
-		if hasFlag(args, "--description") {
-			body["description"] = findFlag(args, "--description")
-		}
-		// Carries the signed demand `topics candidates poll` measured, so the
-		// Topic is priced at birth instead of triggering a second, billed
-		// sweep. This case builds its own body, so a flag missing from here is
-		// dropped in silence — the failure mode `--family-json` had for months.
-		if hasFlag(args, "--demand-token") {
-			body["demandToken"] = findFlag(args, "--demand-token")
-		}
-		data, _ := json.Marshal(body)
-		run("/topics", "POST", data, domainID)
-	case "update", "archive", "restore":
-		requireArg(args, 1, "aeo topics "+args[0]+" <id> --revision N")
-		status := ""
-		if args[0] == "archive" {
-			status = "archived"
-		} else if args[0] == "restore" {
-			status = "active"
-		}
-		body, err := topicMutationBody(args, status)
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "Error: "+err.Error())
-			os.Exit(1)
-		}
-		run("/topics/"+url.PathEscape(args[1]), "PATCH", body, domainID)
-	case "assign-prompts":
-		requireArg(args, 1, "aeo topics assign-prompts <id> --prompt-ids id1,id2")
-		promptIDs := splitCSV(findFlag(args, "--prompt-ids"))
-		if len(promptIDs) == 0 {
-			fmt.Fprintln(os.Stderr, "Error: --prompt-ids is required")
-			os.Exit(1)
-		}
-		data, _ := json.Marshal(map[string]any{"promptIds": promptIDs})
-		run("/topics/"+url.PathEscape(args[1])+"/prompts", "POST", data, domainID)
-	default:
-		// Unknown verb for a noun this binary knows. The command registry lives
-		// on the server and can grow without this table; hand it to the router
-		// that has the whole list instead of guessing it is a typo.
-		proxyCommand(append([]string{"topics"}, args...), domainID)
-	}
-}
-
-func runPublishCommand(args []string, domainID string) {
-	if len(args) < 1 || wantsHelp(args) {
-		printSubUsage("publish")
-		return
-	}
-	switch args[0] {
-	case "preview":
-		requireArg(args, 1, "aeo publish preview <id>")
-		run("/content/"+args[1]+"/preview-link", "POST", nil, domainID)
-	case "deploy":
-		requireArg(args, 1, "aeo publish deploy <id> [--target shopify|blog|wordpress|cafe24|pangolingo] [--channel <id>]")
-		run("/content/"+args[1]+"/deploy", "POST", buildDeployBody(args), domainID)
-	case "redeploy":
-		requireArg(args, 1, "aeo publish redeploy <id> [--force]")
-		run("/content/"+args[1]+"/redeploy", "PUT", redeployBody(args), domainID)
-	default:
-		// Unknown verb for a noun this binary knows. The command registry lives
-		// on the server and can grow without this table; hand it to the router
-		// that has the whole list instead of guessing it is a typo.
-		proxyCommand(append([]string{"publish"}, args...), domainID)
-	}
-}
-
 func main() {
 	args, leadingDomain := liftLeadingDomainFlag(normalizeContentApprovalArgs(os.Args[1:]))
 	if len(args) == 0 {
@@ -1866,62 +1479,22 @@ func main() {
 	}
 
 	switch cmd {
-	case "pages", "page":
-		runPagesCommand(args, domainID)
 	case "--version", "-V":
 		fmt.Printf("aeo %s (native)\n", version)
 	case "--help", "help":
-		fmt.Print(usage)
-
-	// ── account ──
-	case "account":
-		runAccountCommand(args[1:])
-
-	// ── agent ──
-	case "agent":
-		if len(args) < 2 || wantsHelp(args) {
-			printSubUsage("agent")
+		if len(args) > 1 {
+			proxyCommand(args, domainID)
 			return
 		}
-		switch args[1] {
-		case "context":
-			run("/brand-profile", "GET", nil, domainID)
-		case "ask", "approve", "result":
-			runAgentConversation(args, domainID)
-		default:
-			// Unknown verb for a noun this binary knows. The command registry lives
-			// on the server and can grow without this table; hand it to the router
-			// that has the whole list instead of guessing it is a typo.
-			proxyCommand(args, domainID)
-		}
+		fmt.Print(usage)
 
 	// ── domain ──
-	case "domain", "domains":
-		if len(args) < 2 || cmd == "domains" || wantsHelp(args) {
+	case "domain":
+		if len(args) < 2 || wantsHelp(args) {
 			printSubUsage("domain")
 			return
 		}
 		switch args[1] {
-		case "setup":
-			proxyCommand(args, domainID)
-		case "list":
-			run("/domains", "GET", nil, domainID)
-		case "brand":
-			if len(args) >= 3 && args[2] == "update" {
-				// Through the server router, argv intact. This used to build its
-				// own REST body from six whitelisted flags, so every other flag
-				// the registry advertises (--key-features, --markets,
-				// --family-json, --voice-json, --competitors-json, --ceps-json,
-				// --description, --language) was dropped in silence, and a call
-				// carrying only those failed as "Domain not found or no access".
-				proxyCommand(args, domainID)
-			} else {
-				run("/brand-profile", "GET", nil, domainID)
-			}
-		case "audit":
-			run("/audit-report", "GET", nil, domainID)
-		case "channels":
-			run("/channels", "GET", nil, domainID)
 		case "switch":
 			if len(args) < 3 {
 				fmt.Fprintln(os.Stderr, "Usage: aeo domain switch <id>")
@@ -1933,209 +1506,116 @@ func main() {
 			writeConfig(cfg)
 			fmt.Printf("✓ Switched to domain %s\n", args[2])
 		default:
-			// Unknown verb for a noun this binary knows. The command registry lives
-			// on the server and can grow without this table; hand it to the router
-			// that has the whole list instead of guessing it is a typo.
 			proxyCommand(args, domainID)
 		}
 
-	// ── channel ──
-	case "channel":
-		if len(args) < 2 {
-			run("/channels", "GET", nil, domainID)
+	// ── brand / visibility / traffic / seo / automation / reports / team / diag ──
+	case "brand", "visibility", "traffic", "seo", "automation", "reports", "team", "diag":
+		if len(args) < 2 || wantsHelp(args) {
+			printSubUsage(cmd)
 			return
 		}
+		proxyCommand(args, domainID)
+
+	// ── screens ──
+	case "screens":
 		if wantsHelp(args) {
-			printSubUsage("channel")
+			printSubUsage("screens")
+			return
+		}
+		proxyCommand(args, domainID)
+
+	// ── account ──
+	case "account":
+		if len(args) < 2 || wantsHelp(args) {
+			printSubUsage("account")
+			return
+		}
+		proxyCommand(args, domainID)
+
+	// ── agent ──
+	case "agent":
+		if len(args) < 2 || wantsHelp(args) {
+			printSubUsage("agent")
 			return
 		}
 		switch args[1] {
-		case "list":
-			run("/channels", "GET", nil, domainID)
-		case "voice":
-			qs := ""
-			if v := findFlag(args, "--provider"); v != "" {
-				qs += "provider=" + url.QueryEscape(v)
-			}
-			if v := findFlag(args, "--url", "--source-url"); v != "" {
-				if qs != "" {
-					qs += "&"
-				}
-				qs += "url=" + url.QueryEscape(v)
-			}
-			path := "/reference-style"
-			if qs != "" {
-				path += "?" + qs
-			}
-			run(path, "GET", nil, domainID)
-		case "add":
-			if !carriesOnly(args, "--url", "--type", "--label") {
-				proxyCommand(args, domainID)
-				return
-			}
-			url := findFlag(args, "--url")
-			if url == "" {
-				fmt.Fprintln(os.Stderr, "Error: --url is required.\nUsage: aeo channel add --url https://... [--type threads] [--label \"My Channel\"]")
-				os.Exit(1)
-			}
-			run("/channels", "POST", buildJSON(map[string]string{
-				"url":   url,
-				"type":  findFlag(args, "--type"),
-				"label": findFlag(args, "--label"),
-			}), domainID)
-		case "update":
-			requireArg(args, 2, "aeo channel update <id> [--url ...] [--type ...] [--label ...] [--publish-target ...]")
-			if !carriesOnly(args, "--url", "--type", "--label") {
-				proxyCommand(args, domainID)
-				return
-			}
-			run("/channels/"+args[2], "PATCH", buildJSON(map[string]string{
-				"url":   findFlag(args, "--url"),
-				"type":  findFlag(args, "--type"),
-				"label": findFlag(args, "--label"),
-			}), domainID)
-		case "delete":
-			requireArg(args, 2, "aeo channel delete <id>")
-			run("/channels/"+args[2], "DELETE", nil, domainID)
-		case "disconnect":
-			requireArg(args, 2, "aeo channel disconnect <id>")
-			run("/channels/"+args[2]+"/disconnect", "POST", nil, domainID)
+		case "ask", "approve", "result":
+			runAgentConversation(args, domainID)
+		default:
+			proxyCommand(args, domainID)
+		}
+
+	// ── sites ──
+	case "sites":
+		if len(args) < 2 || wantsHelp(args) {
+			printSubUsage("sites")
+			return
+		}
+		switch args[1] {
 		case "connect":
-			requireArg(args, 2, "aeo channel connect <id>")
+			requireArg(args, 2, "aeo sites connect <id>")
 			connectChannel(args[2], domainID)
 		default:
-			// Unknown verb for a noun this binary knows. The command registry lives
-			// on the server and can grow without this table; hand it to the router
-			// that has the whole list instead of guessing it is a typo.
 			proxyCommand(args, domainID)
 		}
 
-	// ── diagnose ──
-	case "diagnose":
+	// ── pages ──
+	case "pages":
+		runPagesCommand(args, domainID)
+
+	// ── images ──
+	case "images":
 		if len(args) < 2 || wantsHelp(args) {
-			printSubUsage("diagnose")
+			printSubUsage("images")
 			return
 		}
 		switch args[1] {
-		case "visibility":
-			runVisibilityCommand(args[2:], domainID, true)
-		case "audit":
-			runAuditCommand(args[2:], domainID, true)
-		default:
-			// Unknown verb for a noun this binary knows. The command registry lives
-			// on the server and can grow without this table; hand it to the router
-			// that has the whole list instead of guessing it is a typo.
-			proxyCommand(args, domainID)
-		}
-
-	// ── visibility ──
-	case "visibility":
-		runVisibilityCommand(args[1:], domainID, false)
-
-	// ── audit ──
-	case "audit":
-		runAuditCommand(args[1:], domainID, false)
-
-	// ── config ──
-	case "config":
-		if len(args) < 2 || wantsHelp(args) {
-			printSubUsage("config")
-			return
-		}
-		switch args[1] {
-		case "data-sources":
-			if len(args) >= 3 && args[2] == "update" {
-				ds := findFlag(args, "--data-sources")
-				if ds == "" {
-					fmt.Fprintln(os.Stderr, "Error: --data-sources is required")
-					os.Exit(1)
-				}
+		case "upload":
+			filePath := findFlag(args, "--file", "--path")
+			if filePath == "" {
 				proxyCommand(args, domainID)
-			} else {
-				run("/data-sources", "GET", nil, domainID)
+				return
 			}
-		default:
-			// glossary, reference-policy and anything the registry adds later.
-			// This branch used to exit "Unknown config subcommand" for commands
-			// the help text listed.
-			proxyCommand(args, domainID)
-		}
-
-	// ── strategy ──
-	case "strategy":
-		if wantsHelp(args) {
-			printSubUsage("strategy")
-			return
-		}
-		if len(args) < 2 {
-			// The registry's `strategy` is the read, not a usage banner.
-			run("/strategy", "GET", nil, domainID)
-			return
-		}
-		switch args[1] {
-		case "show":
-			run("/strategy", "GET", nil, domainID)
-		case "update":
-			manifest := findFlag(args, "--manifest")
-			if hasFlag(args, "--frequency", "--articles-per-cycle", "--preferred-days", "--auto-propose") {
-				fmt.Fprintln(os.Stderr, "Error: strategy scheduling flags were removed. Use --manifest to update the strategy.")
+			data, err := os.ReadFile(filePath)
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "Could not read file: %v\n", err)
 				os.Exit(1)
 			}
-			if manifest == "" {
-				fmt.Fprintln(os.Stderr, "Error: --manifest required")
-				os.Exit(1)
+			mime := findFlag(args, "--mime-type", "--mime")
+			if mime == "" {
+				switch strings.ToLower(filepath.Ext(filePath)) {
+				case ".jpg", ".jpeg":
+					mime = "image/jpeg"
+				case ".png":
+					mime = "image/png"
+				case ".webp":
+					mime = "image/webp"
+				default:
+					mime = http.DetectContentType(data)
+				}
 			}
-			proxyCommand(args, domainID)
+			body := map[string]any{
+				"base64":   base64.StdEncoding.EncodeToString(data),
+				"mimeType": mime,
+			}
+			if c := findFlag(args, "--content", "--content-id"); c != "" {
+				body["contentId"] = c
+			}
+			b, _ := json.Marshal(body)
+			run("/image/upload", "POST", b, domainID)
 		default:
-			// Unknown verb for a noun this binary knows. The command registry lives
-			// on the server and can grow without this table; hand it to the router
-			// that has the whole list instead of guessing it is a typo.
 			proxyCommand(args, domainID)
 		}
 
 	// ── content ──
 	case "content":
-		contentList := func() {
-			status := findFlag(args, "--status")
-			limit := findFlag(args, "--limit")
-			offset := findFlag(args, "--offset")
-			path := "/content"
-			qs := ""
-			if status != "" {
-				qs += "status=" + status
-			}
-			if limit != "" {
-				if qs != "" {
-					qs += "&"
-				}
-				qs += "limit=" + limit
-			}
-			if offset != "" {
-				if qs != "" {
-					qs += "&"
-				}
-				qs += "offset=" + offset
-			}
-			if qs != "" {
-				path += "?" + qs
-			}
-			run(path, "GET", nil, domainID)
-		}
 		if len(args) < 2 || wantsHelp(args) {
 			printSubUsage("content")
 			return
 		}
-		if strings.HasPrefix(args[1], "--") {
-			// Treat bare flags as implicit list: aeo content --limit 5
-			contentList()
-			return
-		}
 		sub := args[1]
 		switch sub {
-		case "list":
-			contentList()
-		case "feed":
-			run("/content/feed", "GET", nil, domainID)
 		case "generate", "write":
 			prompt := findFlag(args, "--prompt")
 			if v := findFlag(args, "--prompt-file"); v != "" {
@@ -2153,9 +1633,6 @@ func main() {
 			}
 			if !carriesOnly(args, "--prompt", "--prompt-file", "--media", "--language", "--channel-voice-reference",
 				"--target-channel", "--channel", "--folder", "--folder-id") {
-				// --hero*, --article-length, --locale-fanout, --locales: the router
-				// reads them, this REST body never did. The file is read here, so
-				// the router gets its text as --prompt.
 				proxyCommand(withPromptText(args, prompt), domainID)
 				return
 			}
@@ -2169,25 +1646,9 @@ func main() {
 			if v := findFlag(args, "--channel-voice-reference"); v != "" {
 				body["channelVoiceReference"] = v
 			}
-			// Writing requires a destination (AEO-531). v2.3.18 documented this
-			// flag but never sent it — the server adopts a sole publish surface
-			// and refuses an ambiguous one, so forward the choice.
 			applyWritingDestination(body, args)
 			b, _ := json.Marshal(body)
 			run("/content/writing-jobs", "POST", b, domainID)
-		case "jobs":
-			path := "/content/writing-jobs"
-			all := false
-			for _, a := range args {
-				if a == "--all" {
-					all = true
-					break
-				}
-			}
-			if all {
-				path += "?active=false"
-			}
-			run(path, "GET", nil, domainID)
 		case "get":
 			requireArg(args, 2, "aeo content get <id>")
 			run(buildContentGetPath(args[2], args), "GET", nil, domainID)
@@ -2232,26 +1693,17 @@ func main() {
 				body["content"] = v
 			}
 			if v := findFlag(args, "--patch"); v != "" {
-				// format: "search>>>replace"
 				parts := strings.SplitN(v, ">>>", 2)
 				if len(parts) != 2 {
 					fmt.Fprintf(os.Stderr, "Error: --patch format must be \"search>>>replace\"\n")
 					os.Exit(1)
 				}
-				// A patch rewrites the customer's published words, and the
-				// caller here is usually an agent rather than a person. Show
-				// the exact before/after and get a yes first — the dashboard
-				// shows the same edit as a tracked change the reader accepts,
-				// and the terminal's equivalent of that is this prompt.
-				// --yes skips it for scripted use.
 				if !confirmPatch(parts[0], parts[1], args) {
 					fmt.Fprintln(os.Stderr, "Cancelled — nothing was written.")
 					os.Exit(1)
 				}
 				body["patches"] = []map[string]string{{"search": parts[0], "replace": parts[1]}}
 			}
-			// --thumbnail-url <url> pins a direct image (bypasses image swap).
-			// --clear-thumbnail explicitly drops the existing thumbnail to NULL.
 			clearThumb := false
 			for _, a := range args {
 				if a == "--clear-thumbnail" {
@@ -2264,10 +1716,6 @@ func main() {
 			} else if v := findFlag(args, "--thumbnail-url"); v != "" {
 				body["thumbnail_url"] = v
 			}
-			// --target-channel <id|hosted> re-addresses where the NEXT publish
-			// goes; --folder / --folder-id pick the managed-site folder. Same
-			// flags as generate/import, snake_case because this is the PATCH
-			// body. The server refuses once the article is live (409).
 			if v := findFlag(args, "--target-channel", "--channel"); v != "" {
 				body["target_channel_id"] = v
 			}
@@ -2279,15 +1727,6 @@ func main() {
 			}
 			data, _ := json.Marshal(body)
 			run("/content/"+args[2], "PATCH", data, domainID)
-		case "preview":
-			requireArg(args, 2, "aeo content preview <id>")
-			run("/content/"+args[2]+"/preview-link", "POST", nil, domainID)
-		case "deploy":
-			requireArg(args, 2, "aeo content deploy <id> [--target shopify|blog|wordpress|cafe24|pangolingo] [--channel <id>]")
-			run("/content/"+args[2]+"/deploy", "POST", buildDeployBody(args), domainID)
-		case "redeploy":
-			requireArg(args, 2, "aeo content redeploy <id> [--force]")
-			run("/content/"+args[2]+"/redeploy", "PUT", redeployBody(args), domainID)
 		case "import":
 			title := findFlag(args, "--title")
 			if title == "" {
@@ -2344,12 +1783,23 @@ func main() {
 			applyEditionOf(importBody, args)
 			importJSON, _ := json.Marshal(importBody)
 			run("/content/import", "POST", importJSON, domainID)
+		case "topics":
+			if len(args) >= 3 && args[2] == "demand" {
+				if len(args) > 3 && args[3] == "run" {
+					raw := findFlag(args, "--max-credits")
+					budget, err := strconv.Atoi(raw)
+					if raw == "" || err != nil || budget < 0 || budget > 100 {
+						fmt.Fprintln(os.Stderr, "Error: --max-credits is required and must be an integer from 0 to 100")
+						os.Exit(1)
+					}
+				}
+				if len(args) > 3 && args[3] == "poll" && (len(args) < 5 || strings.TrimSpace(args[4]) == "" || strings.HasPrefix(args[4], "-")) {
+					fmt.Fprintln(os.Stderr, "Error: jobId required. Usage: aeo content topics demand poll <jobId>")
+					os.Exit(1)
+				}
+			}
+			proxyCommand(args, domainID)
 		default:
-			// A UUID is the `aeo content <id>` shortcut. Anything else is a
-			// registry verb this binary does not implement (unpublish, job
-			// cancel, …) — hand it to the server router that has the whole
-			// list. Guessing "it must be an ID" turned `content unpublish <id>`
-			// into GET /content/unpublish and a masquerading 404 (AEO-554).
 			if len(sub) == 36 && strings.Count(sub, "-") == 4 {
 				run("/content/"+sub, "GET", nil, domainID)
 			} else {
@@ -2359,15 +1809,11 @@ func main() {
 
 	// ── prompts ──
 	case "prompts":
-		if wantsHelp(args) {
+		if len(args) < 2 || wantsHelp(args) {
 			printSubUsage("prompts")
 			return
 		}
-		verb := "list" // the registry's bare `prompts` is the list
-		if len(args) >= 2 && !strings.HasPrefix(args[1], "-") {
-			verb = args[1]
-		}
-		switch verb {
+		switch args[1] {
 		case "list":
 			path, err := buildPromptsListPath(args)
 			if err != nil {
@@ -2423,7 +1869,7 @@ func main() {
 		case "update":
 			requireArg(args, 2, "aeo prompts update <id>")
 			if !carriesOnly(args, "--prompt", "--stage", "--query-form", "--status", "--segment") {
-				proxyCommand(args, domainID) // --regions and later registry flags
+				proxyCommand(args, domainID)
 				return
 			}
 			status := findFlag(args, "--status")
@@ -2442,177 +1888,8 @@ func main() {
 			requireArg(args, 2, "aeo prompts delete <id>")
 			run("/prompts/"+args[2], "DELETE", nil, domainID)
 		default:
-			// Unknown verb for a noun this binary knows. The command registry lives
-			// on the server and can grow without this table; hand it to the router
-			// that has the whole list instead of guessing it is a typo.
 			proxyCommand(args, domainID)
 		}
-
-	// ── topics ──
-	case "topics":
-		runTopicsCommand(args[1:], domainID)
-
-	// ── segments ──
-	case "segments":
-		if len(args) < 2 {
-			run("/segments", "GET", nil, domainID)
-			return
-		}
-		switch args[1] {
-		case "list":
-			run("/segments", "GET", nil, domainID)
-		case "pause", "resume":
-			fmt.Fprintln(os.Stderr, "Error: "+segmentPauseDeprecatedMessage)
-			os.Exit(1)
-		default:
-			// Unknown verb for a noun this binary knows. The command registry lives
-			// on the server and can grow without this table; hand it to the router
-			// that has the whole list instead of guessing it is a typo.
-			proxyCommand(args, domainID)
-		}
-
-	// ── metrics ──
-	case "metrics":
-		runMetricsCommand(args[1:], domainID)
-
-	// ── measure ──
-	case "measure":
-		if len(args) < 2 || wantsHelp(args) {
-			printSubUsage("measure")
-			return
-		}
-		switch args[1] {
-		case "overview", "content", "article", "traffic":
-			runMetricsCommand(args[1:], domainID)
-		case "visibility":
-			proxyCommand(append([]string{"visibility", "insights"}, args[2:]...), domainID)
-		case "report":
-			runReportCommand(args[2:], domainID)
-		default:
-			// Unknown verb for a noun this binary knows. The command registry lives
-			// on the server and can grow without this table; hand it to the router
-			// that has the whole list instead of guessing it is a typo.
-			proxyCommand(args, domainID)
-		}
-
-	// ── billing / credits ──
-	case "billing", "credits":
-		if cmd == "credits" {
-			run("/account/credits/ledger?limit=10", "GET", nil, "")
-			return
-		}
-		if len(args) < 2 || wantsHelp(args) {
-			printSubUsage("billing")
-			return
-		}
-		switch args[1] {
-		case "subscription", "status":
-			run("/account/subscription", "GET", nil, "")
-		case "credits":
-			run("/account/credits/ledger?limit=1", "GET", nil, "")
-		case "ledger":
-			run(accountLedgerPath(args), "GET", nil, "")
-		default:
-			// Unknown verb for a noun this binary knows. The command registry lives
-			// on the server and can grow without this table; hand it to the router
-			// that has the whole list instead of guessing it is a typo.
-			proxyCommand(args, domainID)
-		}
-
-	// ── reference analysis ──
-	case "reference":
-		if len(args) < 2 || wantsHelp(args) {
-			printSubUsage("reference")
-			return
-		}
-		switch args[1] {
-		case "analyze":
-			refURL := findFlag(args, "--url")
-			media := findFlag(args, "--media")
-			if refURL == "" || media == "" {
-				fmt.Fprintln(os.Stderr, "Usage: aeo reference analyze --url <url> --media <type>")
-				os.Exit(1)
-			}
-			body := map[string]any{"url": refURL, "media": media}
-			if v := findFlag(args, "--language"); v != "" {
-				body["language"] = v
-			}
-			b, _ := json.Marshal(body)
-			run("/reference-analysis/jobs", "POST", b, domainID)
-		case "style":
-			// --url is optional: without it the server reads the domain's own
-			// channel voice for --provider (blog by default), as the registry says.
-			qs := url.Values{}
-			if refURL := findFlag(args, "--url"); refURL != "" {
-				qs.Set("url", refURL)
-			}
-			if provider := findFlag(args, "--provider"); provider != "" {
-				qs.Set("provider", provider)
-			}
-			path := "/reference-style"
-			if len(qs) > 0 {
-				path += "?" + qs.Encode()
-			}
-			run(path, "GET", nil, domainID)
-		case "poll":
-			requireArg(args, 2, "aeo reference poll <jobId>")
-			run("/jobs/"+args[2], "GET", nil, domainID)
-		default:
-			// Unknown verb for a noun this binary knows. The command registry lives
-			// on the server and can grow without this table; hand it to the router
-			// that has the whole list instead of guessing it is a typo.
-			proxyCommand(args, domainID)
-		}
-
-	// ── video analysis ──
-	case "video":
-		if len(args) < 2 || wantsHelp(args) {
-			printSubUsage("video")
-			return
-		}
-		switch args[1] {
-		case "analyze":
-			videoURL := findFlag(args, "--url", "--video-url")
-			if videoURL == "" {
-				fmt.Fprintln(os.Stderr, "Usage: aeo video analyze --url <url> [--media instagram_reels|tiktok_reels]")
-				os.Exit(1)
-			}
-			body := map[string]any{"videoUrl": videoURL}
-			if v := findFlag(args, "--media"); v != "" {
-				body["media"] = v
-			}
-			if v := findFlag(args, "--mime-type", "--mime"); v != "" {
-				body["mimeType"] = v
-			}
-			b, _ := json.Marshal(body)
-			run("/video-analysis", "POST", b, domainID)
-		case "generate":
-			// POST /video-generate answers 410 Gone: video generation is retired.
-			fmt.Fprintln(os.Stderr, "Error: `aeo video generate` has been retired. Video generation is no longer available.")
-			os.Exit(1)
-		case "poll":
-			ids := []string{}
-			for _, a := range args[2:] {
-				if !strings.HasPrefix(a, "-") {
-					ids = append(ids, a)
-				}
-			}
-			if len(ids) == 0 {
-				fmt.Fprintln(os.Stderr, "Usage: aeo video poll <jobId> [jobId...]")
-				os.Exit(1)
-			}
-			b, _ := json.Marshal(map[string]any{"ids": ids})
-			run("/video-generation/status", "POST", b, domainID)
-		default:
-			// Unknown verb for a noun this binary knows. The command registry lives
-			// on the server and can grow without this table; hand it to the router
-			// that has the whole list instead of guessing it is a typo.
-			proxyCommand(args, domainID)
-		}
-
-	// ── whoami ──
-	case "whoami":
-		run("/whoami", "GET", nil, "")
 
 	// ── auth ──
 	case "auth":
@@ -2654,8 +1931,6 @@ func main() {
 
 			fmt.Println("Logged in")
 
-			// Best-effort: enrich with email / tier / trial from /whoami.
-			// Failure is non-fatal (e.g. offline, server down, expired token).
 			if whoamiRaw, err := callConnector("/whoami", "GET", nil, ""); err == nil && whoamiRaw != "" {
 				var whoami struct {
 					Email              string `json:"email"`
@@ -2723,426 +1998,11 @@ func main() {
 			os.Exit(1)
 		}
 
-	// ── report ──
-	case "report":
-		runReportCommand(args[1:], domainID)
-
-	// ── feedback (account-scoped, free-form customer feedback) ──
-	case "feedback":
-		if wantsHelp(args) {
-			printSubUsage("feedback")
-			return
-		}
-		message := strings.Join(args[1:], " ")
-		message = strings.TrimSpace(message)
-		// If no message arg, open $EDITOR (or $VISUAL) for longer composition.
-		if message == "" {
-			edited, err := editorPrompt("# Aeolo feedback — write your message above this line.\n# Lines starting with # are ignored. Save and quit to send.\n")
-			if err != nil {
-				fmt.Fprintf(os.Stderr, "Error: %s\n", err)
-				os.Exit(1)
-			}
-			message = strings.TrimSpace(edited)
-			if message == "" {
-				fmt.Fprintln(os.Stderr, "No feedback entered. Aborted.")
-				os.Exit(1)
-			}
-		}
-		body := map[string]any{
-			"message":    message,
-			"cliVersion": version,
-			"os":         runtime.GOOS + "/" + runtime.GOARCH,
-		}
-		jsonBody, _ := json.Marshal(body)
-		run("/feedback", "POST", jsonBody, domainID)
-
-	// ── publish ──
-	case "publish":
-		runPublishCommand(args[1:], domainID)
-
-	// ── post (channel posts) ──
-	case "post":
-		postList := func() {
-			platform := findFlag(args, "--platform")
-			status := findFlag(args, "--status")
-			limit := findFlag(args, "--limit")
-			offset := findFlag(args, "--offset")
-			path := "/channel-posts"
-			qs := ""
-			if platform != "" {
-				qs += "platform=" + platform
-			}
-			if status != "" {
-				if qs != "" {
-					qs += "&"
-				}
-				qs += "status=" + status
-			}
-			if limit != "" {
-				if qs != "" {
-					qs += "&"
-				}
-				qs += "limit=" + limit
-			}
-			if offset != "" {
-				if qs != "" {
-					qs += "&"
-				}
-				qs += "offset=" + offset
-			}
-			if qs != "" {
-				path += "?" + qs
-			}
-			run(path, "GET", nil, domainID)
-		}
-		if len(args) < 2 || wantsHelp(args) {
-			printSubUsage("post")
-			return
-		}
-		if strings.HasPrefix(args[1], "--") {
-			postList()
-			return
-		}
-		switch args[1] {
-		case "list":
-			postList()
-		case "analyze":
-			sourceURL := findFlag(args, "--url", "--source-url")
-			if sourceURL == "" {
-				fmt.Fprintln(os.Stderr, "Usage: aeo post analyze --url <url> [--provider blog|threads|tiktok|instagram] [--mode owned|reference]")
-				os.Exit(1)
-			}
-			body := map[string]any{
-				"sourceUrl": sourceURL,
-			}
-			if v := findFlag(args, "--provider"); v != "" {
-				body["provider"] = v
-			}
-			if v := findFlag(args, "--mode"); v != "" {
-				body["mode"] = v
-			}
-			if v := findFlag(args, "--limit"); v != "" {
-				var limit int
-				fmt.Sscanf(v, "%d", &limit)
-				if limit > 0 {
-					body["limit"] = limit
-				}
-			}
-			b, _ := json.Marshal(body)
-			run("/reference-style", "POST", b, domainID)
-		case "get":
-			requireArg(args, 2, "aeo post get <id>")
-			run("/channel-posts/"+args[2], "GET", nil, domainID)
-		case "import":
-			platform := findFlag(args, "--platform")
-			if platform == "" {
-				fmt.Fprintf(os.Stderr, "Error: --platform is required.\nUsage: aeo post import --platform threads --body \"...\"\n       aeo post import --platform threads --posts '[{\"body\":\"...\"}]'\n")
-				os.Exit(1)
-			}
-			postsJSON := findFlag(args, "--posts")
-			body := findFlag(args, "--body")
-			if postsJSON == "" && body == "" {
-				fmt.Fprintf(os.Stderr, "Error: --body or --posts is required.\n")
-				os.Exit(1)
-			}
-			importBody := map[string]any{
-				"platform": platform,
-			}
-			if postsJSON != "" {
-				var posts []map[string]any
-				if err := json.Unmarshal([]byte(postsJSON), &posts); err != nil {
-					fmt.Fprintf(os.Stderr, "Error: --posts must be valid JSON array: %s\n", err)
-					os.Exit(1)
-				}
-				importBody["posts"] = posts
-			} else {
-				importBody["body"] = body
-				if v := findFlag(args, "--title"); v != "" {
-					importBody["title"] = v
-				}
-			}
-			if v := findFlag(args, "--post-type"); v != "" {
-				importBody["postType"] = v
-			}
-			if v := findFlag(args, "--target"); v != "" {
-				importBody["target"] = v
-			}
-			if v := findFlag(args, "--content-id"); v != "" {
-				importBody["contentHistoryId"] = v
-			}
-			if v := findFlag(args, "--channel-id"); v != "" {
-				importBody["channelId"] = v
-			}
-			applyWritingDestination(importBody, args)
-			importJSON, _ := json.Marshal(importBody)
-			run("/channel-posts", "POST", importJSON, domainID)
-		case "delete":
-			requireArg(args, 2, "aeo post delete <id>")
-			run("/channel-posts/"+args[2], "DELETE", nil, domainID)
-		default:
-			// Unknown verb for a noun this binary knows. The command registry lives
-			// on the server and can grow without this table; hand it to the router
-			// that has the whole list instead of guessing it is a typo.
-			proxyCommand(args, domainID)
-		}
-
-	// ── drive ──
-	case "drive":
-		if len(args) < 2 || wantsHelp(args) {
-			printSubUsage("drive")
-			return
-		}
-		switch args[1] {
-		case "list":
-			folder := findFlag(args, "--folder")
-			if folder != "" {
-				run("/drive?folder="+folder, "GET", nil, domainID)
-			} else {
-				run("/drive", "GET", nil, domainID)
-			}
-		case "read":
-			fileID := ""
-			if len(args) >= 3 {
-				fileID = args[2]
-			}
-			fileID = strOr(fileID, findFlag(args, "--id"))
-			if fileID == "" {
-				fmt.Fprintln(os.Stderr, "Usage: aeo drive read <file_id>")
-				os.Exit(1)
-			}
-			run("/drive/"+fileID, "GET", nil, domainID)
-		case "download":
-			fileID := ""
-			if len(args) >= 3 && !strings.HasPrefix(args[2], "-") {
-				fileID = args[2]
-			}
-			fileID = strOr(fileID, findFlag(args, "--id"))
-			if fileID == "" {
-				fmt.Fprintln(os.Stderr, "Usage: aeo drive download <file_id> [-o <path>]")
-				os.Exit(1)
-			}
-			outputPath := findFlag(args, "-o", "--output")
-			downloadFile("/drive/"+fileID+"/download", outputPath, domainID)
-		default:
-			// Unknown verb for a noun this binary knows. The command registry lives
-			// on the server and can grow without this table; hand it to the router
-			// that has the whole list instead of guessing it is a typo.
-			proxyCommand(args, domainID)
-		}
-
-	// ── products / product (catalog used by image swap) ──
-	case "products":
-		if len(args) < 2 || args[1] == "list" || strings.HasPrefix(args[1], "-") {
-			run("/products", "GET", nil, domainID)
-			return
-		}
-		// discover, rescan: used to fall into the list GET above.
-		proxyCommand(args, domainID)
-
-	case "product":
-		if len(args) < 2 || wantsHelp(args) {
-			printSubUsage("product")
-			return
-		}
-		switch args[1] {
-		case "list":
-			run("/products", "GET", nil, domainID)
-		case "add":
-			pdp := findFlag(args, "--pdp", "--url", "--pdp-url")
-			if pdp == "" {
-				fmt.Fprintln(os.Stderr, "Usage: aeo product add --pdp <url>")
-				os.Exit(1)
-			}
-			body, _ := json.Marshal(map[string]string{"pdpUrl": pdp})
-			run("/products", "POST", body, domainID)
-		default:
-			// Unknown verb for a noun this binary knows. The command registry lives
-			// on the server and can grow without this table; hand it to the router
-			// that has the whole list instead of guessing it is a typo.
-			proxyCommand(args, domainID)
-		}
-
-	// ── image (Pexels reference search + product-swap thumbnail) ──
-	case "image":
-		if len(args) < 2 || wantsHelp(args) {
-			printSubUsage("image")
-			return
-		}
-		switch args[1] {
-		case "search":
-			// GET /image/search was removed server-side; fail loudly instead of 404ing.
-			fmt.Fprintln(os.Stderr, "Error: `aeo image search` has been removed. Stock-photo search is no longer available.")
-			os.Exit(1)
-		case "swap":
-			contentID := findFlag(args, "--content", "--content-id")
-			productID := findFlag(args, "--product", "--product-id")
-			ref := findFlag(args, "--reference", "--reference-url")
-			if contentID == "" || productID == "" || ref == "" {
-				fmt.Fprintln(os.Stderr, "Usage: aeo image swap --content <id> --product <id> --reference <url> [--no-persist]\n\nAsync — returns a job ID; poll with 'aeo image poll <jobId>'.")
-				os.Exit(1)
-			}
-			body := map[string]any{
-				"contentId":    contentID,
-				"productId":    productID,
-				"referenceUrl": ref,
-			}
-			for _, a := range args {
-				if a == "--no-persist" {
-					body["persist"] = false
-					break
-				}
-			}
-			b, _ := json.Marshal(body)
-			run("/image/swap", "POST", b, domainID)
-		case "upload":
-			filePath := findFlag(args, "--file", "--path")
-			if filePath == "" {
-				fmt.Fprintln(os.Stderr, "Usage: aeo image upload --file <path> [--content <id>]")
-				os.Exit(1)
-			}
-			data, err := os.ReadFile(filePath)
-			if err != nil {
-				fmt.Fprintf(os.Stderr, "Could not read file: %v\n", err)
-				os.Exit(1)
-			}
-			// Detect MIME — flag override wins; otherwise extension; otherwise sniff.
-			mime := findFlag(args, "--mime-type", "--mime")
-			if mime == "" {
-				switch strings.ToLower(filepath.Ext(filePath)) {
-				case ".jpg", ".jpeg":
-					mime = "image/jpeg"
-				case ".png":
-					mime = "image/png"
-				case ".webp":
-					mime = "image/webp"
-				default:
-					mime = http.DetectContentType(data)
-				}
-			}
-			body := map[string]any{
-				"base64":   base64.StdEncoding.EncodeToString(data),
-				"mimeType": mime,
-			}
-			if c := findFlag(args, "--content", "--content-id"); c != "" {
-				body["contentId"] = c
-			}
-			b, _ := json.Marshal(body)
-			run("/image/upload", "POST", b, domainID)
-		case "generate":
-			prompt := findFlag(args, "--prompt", "-p")
-			// --recommend composes the scene server-side from the article's own
-			// visual brief, so the prompt is optional there (and layers on top
-			// when given). Everywhere else it is still the whole instruction.
-			recommend := findFlag(args, "--recommend", "--recommend-from")
-			if prompt == "" && recommend == "" {
-				fmt.Fprintln(os.Stderr, "Usage: aeo image generate --prompt <text> | --recommend <contentId>\n              [--product <id,id>] [--subject-policy feature|ambient]\n              [--subject-ref url,url] [--style-ref url,url] [--ref url,url] [--brand-style]\n              [--model nano-banana-2-1|nano-banana-pro|gpt-image-2|gpt-image-2-5-flare] [--sweep N] [--aspect 16:9] [--resolution 1024]")
-				os.Exit(1)
-			}
-			body := map[string]any{"prompt": prompt}
-			if recommend != "" {
-				body["recommendFromContentId"] = recommend
-			}
-			if v := findFlag(args, "--model"); v != "" {
-				body["model"] = v
-			} else {
-				body["model"] = "nano-banana-2-1"
-			}
-			if v := findFlag(args, "--sweep", "--count"); v != "" {
-				var n int
-				fmt.Sscanf(v, "%d", &n)
-				if n > 0 {
-					body["count"] = n
-				}
-			}
-			if v := findFlag(args, "--aspect", "--aspect-ratio"); v != "" {
-				body["aspectRatio"] = v
-			} else {
-				body["aspectRatio"] = "16:9"
-			}
-			if v := findFlag(args, "--resolution"); v != "" {
-				body["resolution"] = v
-			}
-			if hasFlag(args, "--brand-style", "--style") {
-				body["applyBrandStyle"] = true
-			}
-			if v := splitCSV(findFlag(args, "--ref", "--references")); len(v) > 0 {
-				body["referenceUrls"] = v
-			}
-			// Role-declared conditioning. --ref stays role-free (the operator's
-			// own attachments); these three tell the server WHAT the image is of
-			// versus what it should merely look like, which is the difference
-			// between the product being reproduced and the model inventing one.
-			if v := splitCSV(findFlag(args, "--product", "--products")); len(v) > 0 {
-				body["styleProductIds"] = v
-			}
-			if v := splitCSV(findFlag(args, "--subject-ref", "--subject-refs")); len(v) > 0 {
-				body["subjectReferenceUrls"] = v
-			}
-			if v := splitCSV(findFlag(args, "--style-ref", "--style-refs")); len(v) > 0 {
-				body["styleReferenceUrls"] = v
-			}
-			if v := findFlag(args, "--subject-policy"); v != "" {
-				body["subjectPolicy"] = v
-			}
-			b, _ := json.Marshal(body)
-			run("/image/generate", "POST", b, domainID)
-		case "poll":
-			ids := []string{}
-			for _, a := range args[2:] {
-				if !strings.HasPrefix(a, "-") {
-					ids = append(ids, a)
-				}
-			}
-			if len(ids) == 0 {
-				fmt.Fprintln(os.Stderr, "Usage: aeo image poll <jobId> [jobId...]")
-				os.Exit(1)
-			}
-			b, _ := json.Marshal(map[string]any{"ids": ids})
-			run("/video-generation/status", "POST", b, domainID)
-		default:
-			// Unknown verb for a noun this binary knows. The command registry lives
-			// on the server and can grow without this table; hand it to the router
-			// that has the whole list instead of guessing it is a typo.
-			proxyCommand(args, domainID)
-		}
-
 	// ── update ──
 	case "update":
 		selfUpdate()
 
-	// ── aliases ──
-	case "brand-profile":
-		run("/brand-profile", "GET", nil, domainID)
-	case "audit-report":
-		run("/audit-report", "GET", nil, domainID)
-	case "channels":
-		// The registry's canonical noun. Only the list is native here; every
-		// write used to run this list GET and print it as if it had succeeded.
-		if len(args) < 2 || args[1] == "list" || strings.HasPrefix(args[1], "-") {
-			run("/channels", "GET", nil, domainID)
-			return
-		}
-		if wantsHelp(args) {
-			printSubUsage("channel")
-			return
-		}
-		if args[1] == "connect" {
-			// Opens the browser for OAuth, which the router cannot do.
-			requireArg(args, 2, "aeo channels connect <id>")
-			connectChannel(args[2], domainID)
-			return
-		}
-		proxyCommand(args, domainID)
-	case "channel-connect":
-		if len(args) < 2 {
-			fmt.Fprintln(os.Stderr, "Usage: aeo channel connect <id>")
-			os.Exit(1)
-		}
-		connectChannel(args[1], domainID)
-
 	default:
-		// Not in this binary's table — let the server's router decide. It knows
-		// the whole registry; an unknown name comes back as its error, not ours.
 		proxyCommand(args, domainID)
 	}
 }

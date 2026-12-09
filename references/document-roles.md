@@ -10,7 +10,7 @@ Scoped brand/product/service facts and corrections, with source and confirmation
 
 Keep elsewhere: Campaign priorities, voice instructions, file inventories and task logs belong elsewhere. Structured identity and catalog remain their own owners.
 
-Store: `domains.brand_context`. Existing command: `aeo domain brand update --brand-context`.
+Store: `domains.brand_context`. Existing command: `aeo brand update --brand-context`.
 
 ## Content Strategy / 콘텐츠 방향
 
@@ -20,7 +20,7 @@ Reader decisions, topic priorities, approved campaign/product/market scope and i
 
 Keep elsewhere: Product corrections belong in Brand Notes; source locations in Source Guide; tone in voice settings. Preserve approval/hold restrictions until explicitly resolved.
 
-Store: `content_strategy.manifest`. Existing command: `aeo strategy update --manifest`.
+Store: `content_strategy.manifest`. Existing command: `aeo content strategy update --manifest`.
 
 ## Source Guide / 자료 안내
 
@@ -30,7 +30,7 @@ Evidence locations, document contents, applicable product/market/period and acce
 
 Keep elsewhere: Verified or customer-provided product corrections belong in Brand Notes. Global no-fabrication rules belong in the system; link display in reference_policy; completed work in operational records.
 
-Store: `domains.data_sources`. Existing command: `aeo config data-sources update --data-sources`.
+Store: `domains.data_sources`. Existing command: `aeo content data-sources update --data-sources`.
 
 ## Editing protocol
 

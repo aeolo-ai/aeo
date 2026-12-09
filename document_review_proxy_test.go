@@ -33,11 +33,11 @@ func TestDocumentReviewFlagsReachSharedRouter(t *testing.T) {
 		name string
 		argv []string
 	}{
-		{"strategy_force", []string{"strategy", "update", "--manifest", "Scoped strategy", "--force", "--review-token", "receipt", "--domain", "dom-test"}},
-		{"strategy_force_eq_true", []string{"strategy", "update", "--manifest", "Scoped strategy", "--force=true", "--review-token=receipt", "--domain", "dom-test"}},
-		{"strategy_flags_first", []string{"strategy", "update", "--force", "--review-token", "receipt", "--manifest", "Scoped strategy", "--domain", "dom-test"}},
-		{"data_sources_force", []string{"config", "data-sources", "update", "--data-sources", "Private source guide", "--force", "--review-token", "receipt", "--domain", "dom-test"}},
-		{"data_sources_force_eq_true", []string{"config", "data-sources", "update", "--data-sources", "Private source guide", "--force=true", "--review-token=receipt", "--domain", "dom-test"}},
+		{"strategy_force", []string{"content", "strategy", "update", "--manifest", "Scoped strategy", "--force", "--review-token", "receipt", "--domain", "dom-test"}},
+		{"strategy_force_eq_true", []string{"content", "strategy", "update", "--manifest", "Scoped strategy", "--force=true", "--review-token=receipt", "--domain", "dom-test"}},
+		{"strategy_flags_first", []string{"content", "strategy", "update", "--force", "--review-token", "receipt", "--manifest", "Scoped strategy", "--domain", "dom-test"}},
+		{"data_sources_force", []string{"content", "data-sources", "update", "--data-sources", "Private source guide", "--force", "--review-token", "receipt", "--domain", "dom-test"}},
+		{"data_sources_force_eq_true", []string{"content", "data-sources", "update", "--data-sources", "Private source guide", "--force=true", "--review-token=receipt", "--domain", "dom-test"}},
 	}
 	if raw := os.Getenv("AEO_DOCUMENT_REVIEW_CHILD"); raw != "" {
 		var argv []string

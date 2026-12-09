@@ -1,6 +1,6 @@
 # Pages — product detail pages and DOM review
 
-Pages are a separate HTML workspace, not article content. Use `aeo pages` for PDPs, product comparisons, ingredients and routines. Do not import PDP HTML as an article or use `site template edit` to modify a page: the latter changes captured site chrome.
+Pages are a separate HTML workspace, not article content. Use `aeo pages` for PDPs, product comparisons, ingredients and routines. Do not import PDP HTML as an article or use `sites template edit` to modify a page: the latter changes captured site chrome.
 
 Access follows the **domain owner's active Custom plan** and domain membership. Your personal plan is irrelevant. Members can read and comment. Owners/editors can create, edit, translate, change review state, publish a reviewed revision, ask the comment agent and accept its proposal. Viewers can reply and resolve/reopen/delete their own threads. Staff retain support access. Private edits do not publish or request indexing.
 
@@ -20,7 +20,7 @@ CLI accepts `--input-file request.json` (recommended for HTML/quotes/newlines) o
 - `pages preview --input-file page.json`: renders PageDraftInput without saving.
 - `pages edit <pageId> --input-file edit.json`: `{ "selection": <one elements result>, "patches": [{"find":"exact old HTML/text","replace":"new HTML/text"}] }`. Only the selected DOM can change; header/footer/navigation remain protected. Read the stored HTML first. A successful edit consumes the selection and advances revision; reselect for further changes.
 
-PageDraftInput fields: `channelId`, `title`, `slug` (no extension), `kind` (`product|comparison|routine|ingredient|collection`), `destination` (from channels), `locale`, `sourceUrls`, `bodyHtml`. A designed page uses `designPreview: {version:1,path:"/products/product-name",html:"<!doctype html>…"}` and empty bodyHtml. Preserve product identity across translations: language is not a different regional SKU. `productPage` is a separate structured representation; do not combine it with designPreview. See `pages get` for the actual document.
+PageDraftInput fields: `channelId`, `title`, `slug` (no extension), `kind` (`product|comparison|routine|ingredient|collection`), `destination` (from sites), `locale`, `sourceUrls`, `bodyHtml`. A designed page uses `designPreview: {version:1,path:"/products/product-name",html:"<!doctype html>…"}` and empty bodyHtml. Preserve product identity across translations: language is not a different regional SKU. `productPage` is a separate structured representation; do not combine it with designPreview. See `pages get` for the actual document.
 
 ## Languages and review
 

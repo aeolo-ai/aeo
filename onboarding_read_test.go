@@ -34,19 +34,15 @@ func TestOnboardingReadsUseSharedCommandRouter(t *testing.T) {
 	for _, args := range [][]string{
 		{"domain", "setup", "--format", "json", "--domain", "clinic"},
 		{"visibility", "summary", "--market", "KR", "--engine", "chatgpt", "--format", "json", "--domain", "clinic"},
-		{"diagnose", "visibility", "summary", "--market", "US", "--domain", "clinic"},
+		{"visibility", "summary", "--market", "US", "--domain", "clinic"},
 	} {
 		os.Args = append([]string{"aeo"}, args...)
 		main()
 		if got.DomainID != "clinic" {
 			t.Errorf("domain lost: %q", got.DomainID)
 		}
-		want := args
-		if args[0] == "diagnose" {
-			want = append([]string{"visibility"}, args[2:]...)
-		}
-		if !reflect.DeepEqual(got.Argv, want) {
-			t.Errorf("got argv %q, want %q", got.Argv, want)
+		if !reflect.DeepEqual(got.Argv, args) {
+			t.Errorf("got argv %q, want %q", got.Argv, args)
 		}
 	}
 }

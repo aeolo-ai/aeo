@@ -2,7 +2,7 @@
 
 Three output channels are sunset. **Do not offer them to the user, and do not call
 their output commands.** Route every content request to a blog article
-(`content generate` or draft directly + `content import` → `publish deploy`).
+(`content generate` or draft directly + `content import` → `content deploy`).
 
 | Surface | Retired (HTTP 410) | Existing rows only (do not use for new work) | Instead |
 |---------|--------------------|-----------------------------------------------|---------|
@@ -17,15 +17,15 @@ index → citation closes inside the product.
 
 > **Only output generation is retired — reference input is fully live.** Analyzing
 > someone else's Reel, TikTok, or post as *reference* to brief a blog article is
-> unaffected: `diagnose references analyze`, `diagnose video analyze`,
-> `video poll` (reads visual generation jobs by ID; video analysis itself is synchronous), `reference style`,
-> `channel voice`, and `post analyze` all stay. So do reads and
+> unaffected: `content reference analyze`, `content reference video`,
+> `images poll` (reads visual generation jobs by ID; video analysis itself is synchronous), `content reference style`,
+> and `content posts analyze` all stay. So do reads and
 > cleanup on rows that already exist (`carousel list`/`get`/`delete`,
-> `post list`/`get`/`delete`).
+> `content posts list`/`get`/`delete`).
 
 The retired writes are deliberately **absent from the skill's CUD confirmation
 list** — they are not "confirm first" commands, they are not-at-all commands. The
-surviving verbs that still mutate (`carousel delete`, `post delete`, `post analyze`)
+surviving verbs that still mutate (`carousel delete`, `content posts delete`, `content posts analyze`)
 need explicit user confirmation as usual, and only ever act on rows that already exist.
 
 ## Card news (carousel) — RETIRED
@@ -48,38 +48,37 @@ never landed, so the loop never closed. The `post` group is platform-agnostic, s
 the retirement covers every platform it served (threads / linkedin / reddit /
 instagram / x). Do not draft, import, approve, or publish channel posts.
 
-`post analyze` is **not** retired: it reads an owned or competitor post as reference
-voice evidence for an article brief. `post list`/`get`/`delete` stay for reading and
+`content posts analyze` is **not** retired: it reads an owned or competitor post as reference
+voice evidence for an article brief. `content posts list`/`get`/`delete` stay for reading and
 cleaning up rows that already exist.
 
 | Command | What it does |
 |---------|-------------|
-| `/aeo post analyze --url <URL>` | **LIVE** (reference input) — analyze one channel/reference URL for voice evidence (`--provider blog\|threads\|tiktok\|instagram`, `--mode owned\|reference`, `--limit`). Detail: [tov-extract.md](tov-extract.md) |
+| `/aeo content posts analyze --url <URL>` | **LIVE** (reference input) — analyze one channel/reference URL for voice evidence (`--provider blog\|threads\|tiktok\|instagram`, `--mode owned\|reference`, `--limit`). Detail: [tov-extract.md](tov-extract.md) |
 | `post write` | **RETIRED** — draft a blog article instead |
 | `/aeo post import` | **RETIRED** — do not import new channel-post drafts |
 | `/aeo post preview <id>` | **RETIRED** (2026-11-03) — returns an error |
 | `/aeo post approve <id>` | **RETIRED** (2026-11-03) — returns an error |
 | `/aeo post publish <id>` | **RETIRED** (2026-11-03) — returns an error. Publishing only ever reached Threads/LinkedIn |
-| `/aeo post list` / `/aeo post get <id>` / `/aeo post delete <id>` | Read/cleanup on existing rows (`--platform`, `--status`, `--limit`, `--offset`) |
+| `/aeo content posts list` / `/aeo content posts get <id>` / `/aeo content posts delete <id>` | Read/cleanup on existing rows (`--platform`, `--status`, `--limit`, `--offset`) |
 
 ## Shortform video output — RETIRED
 
 Reels drive Google SERP discovery, not chatbot citations. Only generation is closed;
 every command that *reads* an external Reel/TikTok to brief an article stays live
-(see `reference analyze`, `video analyze` in the main command reference).
+(see `content reference analyze`, `content reference video` in the main command reference).
 
 | Command | What it does |
 |---------|-------------|
 | `/aeo video generate --prompt <text>` | **RETIRED 2026-07-27** — brief a blog article instead |
-| `/aeo video poll <jobId...>` | **LIVE**: reads visual generation jobs by ID (same endpoint as `image poll`); creates nothing |
+| `/aeo images poll <jobId...>` | **LIVE**: reads visual generation jobs by ID; creates nothing |
 
 ## Folded reads (2026-11-03)
 
-Three duplicate reads were folded into their screen-parity reads on 2026-11-03.
-The old spellings still answer, with the new read's output:
+Three duplicate reads were folded into their screen-parity reads on 2026-11-03 (in the v2 CLI, only `visibility show` remains as a shorthand; old `diagnose`/`measure`/`metrics` prefixes were removed):
 
-| Old read | Answers with |
-|----------|--------------|
-| `visibility show`, `diagnose visibility`, `measure visibility`, bare `visibility` | `visibility insights` |
+| Old read | Canonical command |
+|----------|-------------------|
+| `visibility show` (shorthand still works), `diagnose visibility`, `measure visibility` | `visibility insights` |
 | `diagnose traffic`, `measure traffic`, `metrics traffic` | `traffic search-console` (no `--query` filter) |
 | `measure overview`, `metrics overview`, bare `metrics` | `traffic pages` |

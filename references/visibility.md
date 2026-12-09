@@ -2,22 +2,22 @@
 
 ---
 
-## /aeo visibility check — Trigger a credit-metered visibility check
+## /aeo visibility run — Trigger a credit-metered visibility check
 
 Run a fresh check against tracked prompts using real-time NER. This reserves production credits before work starts: 1 credit × prompt × target market × engine × the visibility schedule's repeat count (`--repeat`, default 1); `--location` collapses it to one market. Scheduled subscription-funded checks have no additional credit charge.
 
 ### Step 1 — Trigger
 
 ```bash
-aeo visibility check run
+aeo visibility run
 ```
 
 Optional:
 
 ```bash
-aeo visibility check run --engines=chatgpt,gemini --limit=10
-aeo visibility check run --prompt-ids=id1,id2 --engines=chatgpt
-aeo visibility check run --location JP          # one market for this run only
+aeo visibility run --engines=chatgpt,gemini --limit=10
+aeo visibility run --prompt-ids=id1,id2 --engines=chatgpt
+aeo visibility run --location JP          # one market for this run only
 ```
 
 **Flags:**
@@ -33,7 +33,7 @@ Response includes `jobId`, `promptCount`, selected engines, and reserved credits
 > See **[polling.md](polling.md)** for agent-specific polling instructions.
 
 ```bash
-aeo visibility check poll <jobId>
+aeo visibility poll <jobId>
 ```
 
 Typical duration: 3-8 minutes depending on number of prompts and engines.
@@ -48,9 +48,9 @@ Display the visibility report. Then:
 
 ## Latest check — `aeo visibility insights`
 
-The snapshot read `visibility show` (also `diagnose visibility`, bare `visibility`) was retired 2026-11-03. Those spellings now return `aeo visibility insights`, the AI search tab as the customer sees it: score and per-engine rates with change, prompts won and contested, Share of Voice with rank moves, cited sources, and brand × engine/market/topic matrices. For gaps, read the contested and lost prompts there, or `aeo prompts results <id>` for one prompt.
+The snapshot read `visibility show` was retired 2026-11-03 and now routes to `aeo visibility insights`, the AI search tab as the customer sees it: score and per-engine rates with change, prompts won and contested, Share of Voice with rank moves, cited sources, and brand × engine/market/topic matrices. For gaps, read the contested and lost prompts there, or `aeo prompts results <id>` for one prompt.
 
-If no check has been run, ask whether to run `/aeo visibility check run`.
+If no check has been run, ask whether to run `/aeo visibility run`.
 
 ## Visibility over time
 
@@ -76,7 +76,7 @@ nothing about a trend needs them. Use `visibility` for the latest check's detail
 
 ## Exact market and engine reads
 
-Use `aeo visibility summary --market KR --format json` and `aeo visibility summary --market US --format json` to inspect each market. Optional `--engine chatgpt` narrows the engine; `--check-id <UUID>` pins one completed, nonexcluded run. The default is the latest completed check with results. `aeo diagnose visibility summary` is an alias.
+Use `aeo visibility summary --market KR --format json` and `aeo visibility summary --market US --format json` to inspect each market. Optional `--engine chatgpt` narrows the engine; `--check-id <UUID>` pins one completed, nonexcluded run. The default is the latest completed check with results.
 
 The read returns `state`, `checkId`, `checkedAt`, `scope`, `totalResults`, `mentionedResults`, `mentionRate`, `promptsChecked`, `byEngine`, `byMarket`, and `availableMarkets`. These are stored answer-sample counts, not the composite visibility score. Repeated samples remain separate. Actual `tested_location` determines market; unknown historical markets stay null. `empty_scope` and `no_completed_check` are distinct from a measured 0% rate. Failures return an error, never zero. No credits or new checks are used. Use the shared `aeo` execute-command tool in MCP/Mastra for this scoped read.
 
@@ -101,4 +101,4 @@ Tone on a prompt is a per-answer model judgment that changes when the same quest
 
 `visibility insights` with no `--lens` prints all four lenses. Fan-out folds the last 10 checks like the tab; `--checks N` widens it and `--check-id` pins one. Its brand column uses our name and aliases plus registered and brand-layer competitors, so `--brand own` lists the searches that already name us.
 
-`aeo visibility check poll <jobId>` includes recorded progress, current step and last heartbeat while running. Missing telemetry is reported as unavailable. Cancellation is terminal; a percentage alone never means completion. Completed reports use paged results, including runs above 1,000 samples.
+`aeo visibility poll <jobId>` includes recorded progress, current step and last heartbeat while running. Missing telemetry is reported as unavailable. Cancellation is terminal; a percentage alone never means completion. Completed reports use paged results, including runs above 1,000 samples.

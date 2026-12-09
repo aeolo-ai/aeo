@@ -16,7 +16,7 @@ import (
 // server router intact.
 func TestDomainBrandUpdateProxiesArgvIntact(t *testing.T) {
 	argv := []string{
-		"domain", "brand", "update",
+		"brand", "update",
 		"--key-features", "Agent builder,Integrations",
 		"--voice-json", `{"tone":"calm","avoid":["Hype"]}`,
 		"--competitors-json", `[{"name":"Lindy","domain":"lindy.ai"}]`,

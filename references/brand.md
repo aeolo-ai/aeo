@@ -18,7 +18,7 @@ If empty or JSON error, suggest running setup and checking the domain ID.
 
 ---
 
-## /aeo domain brand update — Update brand context fields
+## /aeo brand update — Update brand context fields
 
 1. Fetch current Agent/Brand Context with `aeo agent context` first (show it to the user)
 2. Ask the user what they want to change
@@ -42,8 +42,8 @@ Accepted fields:
 | ceps | `--ceps-json` | Category entry points: `["...", {"label":"...","fitReason":"..."}]` |
 
 ```bash
-aeo domain brand update --name="..." --category="..." --value-proposition="..."
-aeo domain brand update --region=KR
+aeo brand update --name="..." --category="..." --value-proposition="..."
+aeo brand update --region=KR
 ```
 
 ### --region: the market prompts are measured in
@@ -59,10 +59,10 @@ it measures the wrong market. Confirm the market with the user before writing,
 and read the current value from `aeo agent context` (Identity → Measured
 Market) first.
 
-`aeo diagnose visibility run --location <code>` overrides the region for a
+`aeo visibility run --location <code>` overrides the region for a
 single run without changing the stored value.
 
-> Canonical form is `aeo domain brand update` (matches `aeo domain` help); the legacy `aeo brand update` also works. Prefer the canonical form in examples.
+> Canonical form is `aeo brand update` (under the `brand` noun); use `aeo domain setup` for onboarding status.
 
 Partial update — unset fields are preserved.
 
@@ -74,10 +74,10 @@ it. Malformed JSON is refused, never dropped. Show the before/after and get an
 explicit yes first (canonical-memory write).
 
 ```bash
-aeo domain brand update --voice-json '{"tone":"calm, expert","voice":["plain","specific"],"do":["Name the workflow being automated."],"avoid":["Hype and superlatives."]}'
-aeo domain brand update --competitors-json '[{"name":"Lindy","domain":"lindy.ai"},{"name":"Relevance AI","domain":"relevanceai.com"}]'
-aeo domain brand update --ceps-json '["Automate lead follow-up", {"label":"Build an internal ops agent","fitReason":"no-code builder"}]'
-aeo domain brand update --value-proposition "..." --description "..."
+aeo brand update --voice-json '{"tone":"calm, expert","voice":["plain","specific"],"do":["Name the workflow being automated."],"avoid":["Hype and superlatives."]}'
+aeo brand update --competitors-json '[{"name":"Lindy","domain":"lindy.ai"},{"name":"Relevance AI","domain":"relevanceai.com"}]'
+aeo brand update --ceps-json '["Automate lead follow-up", {"label":"Build an internal ops agent","fitReason":"no-code builder"}]'
+aeo brand update --value-proposition "..." --description "..."
 ```
 
 Where each lands:
@@ -199,7 +199,7 @@ Accepted flags (binary `aeo prompts add`):
 
 Batch adds are best-effort: valid prompts are inserted, and the response reports anything skipped with a reason (duplicate, too short/long, invalid stage). Duplicates are matched both against prompts already tracked on the domain and within the batch itself, so re-running a batch will not stack copies. Fix only the reported items and re-send those.
 
-Confirm the details with the user before submitting. After success, suggest running `/aeo visibility check run` to measure visibility for the new prompts.
+Confirm the details with the user before submitting. After success, suggest running `/aeo visibility run` to measure visibility for the new prompts.
 
 ---
 
@@ -263,10 +263,10 @@ aeo domain switch [id]
 Requires a domain ID. Run `aeo domain list` first to find the ID. The selected
 domain is persisted in `~/.config/aeo/config.json`.
 
-### /aeo domain audit
+### /aeo seo audit
 
 ```bash
-aeo domain audit
+aeo seo audit
 ```
 
 Response: `text/markdown` — audit scores and recommendations.

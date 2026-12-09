@@ -45,16 +45,16 @@ aeo auth login                   # browser-based OAuth → API key in ~/.config/
 aeo domain list                  # pick a domain
 aeo domain switch <id>
 
-aeo visibility show              # last snapshot across 4 AI engines
-aeo content                      # what's drafted, scheduled, deployed
-aeo billing subscription         # subscription tier + production credit balance
-aeo metrics traffic --days 30    # GA4 + Search Console for the same domain
+aeo visibility insights          # last snapshot across AI engines
+aeo content list                 # what's drafted, scheduled, deployed
+aeo account subscription         # subscription tier + production credit balance
+aeo traffic summary --days 30    # GA4 + Search Console for the same domain
 ```
 
 Sample output:
 
 ```
-$ aeo visibility show
+$ aeo visibility insights
 
 # aeolo.io — Visibility Snapshot
 
@@ -73,23 +73,21 @@ $ aeo visibility show
 _Full report: https://www.aeolo.io/report/.../visibility_
 ```
 
-## What you can do
+## What you can do (15 canonical nouns)
 
 | Area | Commands |
 |------|----------|
-| **Brand & domain** | `aeo domain list / brand / brand update / audit / setup` |
-| **Visibility** | `aeo visibility show` · `aeo visibility check run / poll` |
-| **Site audit** | `aeo audit run / poll` |
-| **Content lifecycle** | `aeo content list / get / write / jobs / update / preview / deploy / redeploy / import` |
-| **Strategy** | `aeo strategy` · `aeo strategy update` |
-| **Prompts** | `aeo prompts list / add / update / delete` |
-| **Channels** | `aeo channel add / connect / disconnect` (Shopify, LinkedIn, Threads, Reddit) |
-| **Channel posts** | `aeo post list / import / approve / publish` |
-| **Analysis** | `aeo reference analyze` · `aeo video analyze` |
-| **Metrics** | `aeo metrics overview / article <id> / traffic` |
-| **Drive integration** | `aeo drive list / read <fileId>` (read-only Google Drive) |
-| **Account & billing** | `aeo whoami` · `aeo billing subscription / credits / ledger` · `aeo auth login / status / logout` |
-| **Send feedback** | `aeo feedback "msg"` or `aeo feedback` (opens `$EDITOR`) |
+| **Domain & Brand** | `aeo domain list / switch / setup / rescan` · `aeo brand update / aliases / glossary / products` |
+| **Agent** | `aeo agent context` · `aeo agent ask / approve / result` |
+| **AI Visibility** | `aeo visibility insights / summary / history / source / own-citations / compare / fanout / run / poll` |
+| **Prompts** | `aeo prompts list / add / update / delete / results / generate / segments` |
+| **Traffic** | `aeo traffic summary / details / journey / events / pages / attribution / citations / search-console / article <id>` |
+| **Sites** | `aeo sites list / add / update / delete / connect / disconnect / template / folders list / google` |
+| **SEO & Indexing** | `aeo seo audit / audit run / audit poll / indexing <id>` |
+| **Content & Strategy** | `aeo content list / get / import / generate / update / deploy / preview / strategy / data-sources / topics / reference / posts / sources youtube` |
+| **Pages & Images** | `aeo pages list / get / create / update / edit / publish` · `aeo images style / generate / poll / upload / gallery / swap` |
+| **Automation, Reports, Team** | `aeo automation schedules / schedule set` · `aeo reports share / pdf / snapshot / monthly` · `aeo team members / invitations` |
+| **Account & Diagnostics** | `aeo account whoami / subscription / credits / ledger / feedback` · `aeo diag report` · `aeo screens [<noun>]` · `aeo auth login / status / logout` |
 
 Production actions reserve and capture Aeolo credits server-side. Failed background jobs are refunded by the worker finalizers. Manual visibility checks cost 2 credits per prompt × target market × engine × repeat; scheduled subscription-funded checks have no additional credit charge. Site audit starts at 3 credits per 5 pages. Other action prices are quoted by the server before execution.
 
@@ -116,7 +114,7 @@ To use a non-default API base (self-hosting, staging):
 ```bash
 aeo auth login --api-base https://api.example.com
 # or via env
-AEOLO_API_BASE=... AEOLO_API_KEY=... aeo whoami
+AEOLO_API_BASE=... AEOLO_API_KEY=... aeo account whoami
 ```
 
 ## Development (monorepo)
@@ -148,7 +146,7 @@ This triggers GitHub Actions, which:
 Bug reports and feature ideas are welcome — open an [issue](https://github.com/aeolo-ai/aeo/issues), or send feedback inline:
 
 ```bash
-aeo feedback "your message here"
+aeo account feedback "your message here"
 ```
 
 PRs welcome for bug fixes and small improvements. For larger changes, please open an issue first to discuss direction.
