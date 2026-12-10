@@ -13,7 +13,7 @@ import (
 
 func TestAutomationProxyExitAndScope(t *testing.T) {
 	if os.Getenv("AEO_AUTOMATION_PROXY_CHILD") == "1" {
-		os.Args = []string{"aeo", "automation", "schedules", "--format", "json", "--domain", "skin-test"}
+		os.Args = []string{"aeo", "automation", "schedule", "list", "--format", "json", "--domain", "skin-test"}
 		main()
 		return
 	}
@@ -30,7 +30,7 @@ func TestAutomationProxyExitAndScope(t *testing.T) {
 				if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 					t.Error(err)
 				}
-				if body.DomainID != "skin-test" || !reflect.DeepEqual(body.Argv, []string{"automation", "schedules", "--format", "json", "--domain", "skin-test"}) {
+				if body.DomainID != "skin-test" || !reflect.DeepEqual(body.Argv, []string{"automation", "schedule", "list", "--format", "json", "--domain", "skin-test"}) {
 					t.Errorf("lost scope or flags: %#v", body)
 				}
 				w.Header().Set("Content-Type", "application/json")

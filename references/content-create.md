@@ -12,7 +12,7 @@ File naming: `{AEOLO_DOMAIN_ID}_{slug}.md`. See Step 5 for path resolution.
 Starts a credit-metered background job. Use this when the user explicitly wants
 Aeolo to generate the article server-side; confirm topic, keywords, language,
 article type, and any task-specific reference/tone inputs first. Track progress
-with `/aeo content jobs`.
+with `/aeo content job list`.
 
 `--prompt "<brief>"` is required. `--mode fast|default|deep` picks the writing
 tier and its price: 5 / 15 / 25 credits (omitted = `default`, 15).
@@ -20,7 +20,7 @@ tier and its price: 5 / 15 / 25 credits (omitted = `default`, 15).
 **Writing requires a destination (AEO-531).** The destination decides wording,
 locale set, and reference policy, so it cannot be picked after the text exists:
 
-- Pass `--target-channel <channelId>` (ids from `aeo sites list`). If the
+- Pass `--target-channel <channelId>` (ids from `aeo site list`). If the
   domain has exactly ONE publish surface, omitting it is fine — that surface is
   adopted automatically.
 - **Several channels + no flag → refused** (`CHANNEL_CHOICE_REQUIRED`). Ask the
@@ -45,7 +45,7 @@ This is the default external-agent writing path. Draft the article locally in th
 Use `aeo content generate` only when the user explicitly wants Aeolo to run a server-side paid generation job.
 
 > **Destination note:** pass the destination on import: `--target-channel <id>`
-> (ids from `aeo sites list`), plus `--folder /path` or `--folder-id <id>` on
+> (ids from `aeo site list`), plus `--folder /path` or `--folder-id <id>` on
 > managed sites. Know where the article will be published BEFORE you draft it;
 > the destination decides wording and locales. Before go-live you can
 > re-address it with `aeo content update <id> --target-channel <id>`; once the
@@ -61,7 +61,7 @@ Use `aeo content generate` only when the user explicitly wants Aeolo to run a se
 
 | Path | Trigger | Already Available | Additionally Needed |
 |------|---------|-------------------|---------------------|
-| **Gap-driven** | `aeo visibility insights` gap + content strategy priority | Brand context, target prompts, gap context | Competitor facts |
+| **Gap-driven** | `aeo visibility get` gap + content strategy priority | Brand context, target prompts, gap context | Competitor facts |
 | **Client-brief** | User provides client materials/meeting notes/appeal points | Angle, materials (raw state) | Claims extraction, competitor context |
 | **Prompt-targeted** | "I want us to show up for this prompt" | Target prompt | Brand claims, competitors |
 | **Content Refresh** | Changed information or an unanswered reader need in an existing article | Existing article structure + content | Latest data, updated competitor context |
@@ -97,7 +97,7 @@ For Content Refresh, read the existing article via `/aeo content get <id>` and c
 ```
 
 If Brand Ammunition is empty:
-- Brand Claims → Extract from `/aeo agent context` + session documents, then convert to Ammunition format
+- Brand Claims → Extract from `/aeo brand get` + session documents, then convert to Ammunition format
 - Competitor Context → Web research or request from user
 
 > **Authority Sources are not a Pre-flight target.** External third-party data (statistics, studies, etc.) for article credibility is gathered in Step 3 (Research).
@@ -113,7 +113,7 @@ Ask the user (or infer from context):
 - **Language** — `en` (default) | `ko` | `ja` | `zh-Hans` | `zh-Hant` | `es` | `id` | `vi` | `th` | `de` | `fr` | `hi` | `ar` | `it` | `nl` | `pl` | `ru`
 - **Length**: follow an explicit request where supported; otherwise supported depth decides (no fixed word count)
 
-If brand context isn't loaded yet, fetch it first (`/aeo agent context`) — brand context shapes the entire article.
+If brand context isn't loaded yet, fetch it first (`/aeo brand get`) — brand context shapes the entire article.
 
 ### Step 1.5 — Task Tone / Reference Guidance
 
@@ -180,7 +180,7 @@ Show the outline to the user and confirm before writing.
 #### 3.1 — Load data sources
 
 ```bash
-aeo content data-sources
+aeo brand data-source get
 ```
 
 Read the configured sources. If none exist, use the default sources from data-access.md.
@@ -191,7 +191,7 @@ Search for topic-relevant material in this order:
 
 1. **Provided documents**: read available imported source passages and user-provided material. Legacy SA Drive folder access is retired; do not request reconnection.
 2. **Custom URLs**: If data_sources lists specific URLs, read/browse them
-3. **Brand context**: `aeo agent context` → extract relevant claims and proof points
+3. **Brand context**: `aeo brand get` → extract relevant claims and proof points
 
 Extract 1st-party facts: product test results (who, how many, conditions), customer testimonials, internal data.
 
@@ -204,12 +204,12 @@ server-side writing job applies its own deterministic catalog guard.
 
 Qualify one candidate in this order:
 
-1. Read the catalog in `aeo agent context` and capture the exact product title
+1. Read the catalog in `aeo brand get` and capture the exact product title
    plus its verified first-party PDP URL.
 2. Verify that the PDP belongs to the live brand domain or its subdomain. The
    image asset itself may live on the brand's commerce CDN; first-party
    provenance comes from the PDP, not the image host.
-3. Run `aeo brand products` and require an exact product-title match with a real Image
+3. Run `aeo brand product list` and require an exact product-title match with a real Image
    URL. Do not guess that two similarly named products are the same SKU.
 4. Require the final body to name that exact product or link its verified
    first-party PDP.
@@ -223,7 +223,7 @@ first explanatory paragraph for that product:
 
 If the draft already contains an image, do not add another. Treat the image as
 presentation, never as evidence for a claim or a replacement for an inline
-citation. Do not use `aeo images generate`, web-search image
+citation. Do not use `aeo image generate`, web-search image
 results, stock images, marketplace PDPs, or arbitrary external URLs for inline
 body images. If any check fails, keep the article text-only.
 
@@ -240,7 +240,7 @@ relevant video (an official demo, tutorial, or talk that materially helps the
 reader), verify it first:
 
 ```bash
-aeo content sources youtube <url>
+aeo content source youtube get <url>
 ```
 
 It confirms the video exists and allows embedding, returns the exact embed
@@ -255,7 +255,7 @@ genuinely discusses specific catalog products or SKUs (a recommendation,
 comparison, or routine that names them), get the tokens first:
 
 ```bash
-aeo brand products tokens
+aeo brand product token list
 ```
 
 It lists this domain's catalog products and SKU tokens (`productId`, or
@@ -338,7 +338,7 @@ Write the article to the approved channel requirements. Output rules:
 - **Existing review pass** — Within the usual review, check the answer and description against body, tables and FAQ for lost scope or contradictory claims. Apply concrete corrections or acknowledge a clean draft. Do not add a review/ack loop after every edit or a separate summary report.
 - Render citations according to the selected channel's reference policy; keep evidence traceable even when public links are disabled
 - **Inline product images are catalog-only and optional** — follow Step 3.2.1; otherwise keep the body text-only
-- **Rich blocks are verified-only and optional** — at most one YouTube embed via `aeo content sources youtube <url>` and one product carousel via `aeo brand products tokens` (Step 3.2.2); never hand-write iframes or card HTML
+- **Rich blocks are verified-only and optional** — at most one YouTube embed via `aeo content source youtube get <url>` and one product carousel via `aeo brand product token list` (Step 3.2.2); never hand-write iframes or card HTML
 - Mention the brand where it helps answer the question. First-party explanations can stand alone; do not impose a mention quota or manufacture a comparison.
 - FAQ is optional; include only useful, supported adjacent questions
 
@@ -406,7 +406,7 @@ Flags:
 | `--rationale` | string | — | — |
 | `--meta-description` | string, up to 320 chars | Optional; preserve answer and article scope | — |
 | `--sources` | JSON array `[{"name":"...","url":"..."}]` | — | — |
-| `--target-channel` | channel id (from `aeo sites list`) | | |
+| `--target-channel` | channel id (from `aeo site list`) | | |
 | `--folder` | managed-site folder path (`/guide`) | | channel default |
 | `--folder-id` | managed-site folder id (not with `--folder`) | | channel default |
 
@@ -458,6 +458,6 @@ Generate the following metadata upon article completion (used in the import payl
 
 ### Managed-site folder destination
 
-For a proxy destination, run `aeo sites folders list`, then pass `--folder /ingredients` (or `--folder-id <id>`) with `--target-channel <managed-channel-id>` to `aeo content generate` or `aeo content import`. Both accept the same destination flags. The server resolves a path to its stable folder ID before enqueue/import, so renaming the path does not reroute a queued job. Omitted folder uses the default. Unknown, deleted, or foreign folders fail with available paths; ask for a valid choice instead of dropping the flag. Locale editions inherit their original article's folder.
+For a proxy destination, run `aeo site folder list`, then pass `--folder /ingredients` (or `--folder-id <id>`) with `--target-channel <managed-channel-id>` to `aeo content generate` or `aeo content import`. Both accept the same destination flags. The server resolves a path to its stable folder ID before enqueue/import, so renaming the path does not reroute a queued job. Omitted folder uses the default. Unknown, deleted, or foreign folders fail with available paths; ask for a valid choice instead of dropping the flag. Locale editions inherit their original article's folder.
 
 Structured `content_import` uses `targetChannelId` plus `hostedFolderId` or `hostedFolderPath`. Never pass both folder selectors. Automation saves `config.hostedFolderId`; execution revalidates the stored selection and does not silently replace a deleted folder.

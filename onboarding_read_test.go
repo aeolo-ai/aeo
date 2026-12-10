@@ -32,9 +32,9 @@ func TestOnboardingReadsUseSharedCommandRouter(t *testing.T) {
 	original := os.Args
 	defer func() { os.Args = original }()
 	for _, args := range [][]string{
-		{"domain", "setup", "--format", "json", "--domain", "clinic"},
-		{"visibility", "summary", "--market", "KR", "--engine", "chatgpt", "--format", "json", "--domain", "clinic"},
-		{"visibility", "summary", "--market", "US", "--domain", "clinic"},
+		{"brand", "setup", "get", "--format", "json", "--domain", "clinic"},
+		{"visibility", "summary", "get", "--market", "KR", "--engine", "chatgpt", "--format", "json", "--domain", "clinic"},
+		{"visibility", "summary", "get", "--market", "US", "--domain", "clinic"},
 	} {
 		os.Args = append([]string{"aeo"}, args...)
 		main()

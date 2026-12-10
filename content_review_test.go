@@ -49,16 +49,16 @@ func TestContentReviewProxyRequests(t *testing.T) {
 		argv   []string
 		domain string
 	}{
-		{"run stable key", []string{"content", "review-run", reviewTestID, "--key", reviewTestKey, "--domain", "explicit-domain"}, "explicit-domain"},
-		{"run equals flags first", []string{"content", "review-run", "--domain=explicit-domain", "--key=" + strings.ToUpper(reviewTestKey), strings.ToUpper(reviewTestID)}, "explicit-domain"},
-		{"run short domain", []string{"content", "review-run", reviewTestID, "--key", reviewTestKey, "-d", "short-domain"}, "short-domain"},
-		{"run env domain", []string{"content", "review-run", reviewTestID, "--key=" + reviewTestKey}, "env-domain"},
-		{"result", []string{"content", "review-result", reviewTestID, "--domain", "explicit-domain"}, "explicit-domain"},
-		{"result domain equals", []string{"content", "review-result", reviewTestID, "--domain=explicit-domain"}, "explicit-domain"},
-		{"result short domain equals", []string{"content", "review-result", "-d=short-domain", reviewTestID}, "short-domain"},
-		{"result env domain", []string{"content", "review-result", reviewTestID}, "env-domain"},
-		{"result exact job", []string{"content", "review-result", reviewTestID, "--job", reviewTestJob, "--domain", "explicit-domain"}, "explicit-domain"},
-		{"result exact job equals", []string{"content", "review-result", "--job=" + strings.ToUpper(reviewTestJob), reviewTestID}, "env-domain"},
+		{"run stable key", []string{"content", "review", "run", reviewTestID, "--key", reviewTestKey, "--domain", "explicit-domain"}, "explicit-domain"},
+		{"run equals flags first", []string{"content", "review", "run", "--domain=explicit-domain", "--key=" + strings.ToUpper(reviewTestKey), strings.ToUpper(reviewTestID)}, "explicit-domain"},
+		{"run short domain", []string{"content", "review", "run", reviewTestID, "--key", reviewTestKey, "-d", "short-domain"}, "short-domain"},
+		{"run env domain", []string{"content", "review", "run", reviewTestID, "--key=" + reviewTestKey}, "env-domain"},
+		{"result", []string{"content", "review", "result", "get", reviewTestID, "--domain", "explicit-domain"}, "explicit-domain"},
+		{"result domain equals", []string{"content", "review", "result", "get", reviewTestID, "--domain=explicit-domain"}, "explicit-domain"},
+		{"result short domain equals", []string{"content", "review", "result", "get", "-d=short-domain", reviewTestID}, "short-domain"},
+		{"result env domain", []string{"content", "review", "result", "get", reviewTestID}, "env-domain"},
+		{"result exact job", []string{"content", "review", "result", "get", reviewTestID, "--job", reviewTestJob, "--domain", "explicit-domain"}, "explicit-domain"},
+		{"result exact job equals", []string{"content", "review", "result", "get", "--job=" + strings.ToUpper(reviewTestJob), reviewTestID}, "env-domain"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -108,31 +108,33 @@ func TestContentReviewValidationRejectsBeforeRequest(t *testing.T) {
 		argv []string
 		want string
 	}{
-		{"run missing key", []string{"content", "review-run", reviewTestID}, "--key is required"},
-		{"run missing key value", []string{"content", "review-run", reviewTestID, "--key"}, "--key requires a value"},
-		{"run empty key", []string{"content", "review-run", reviewTestID, "--key="}, "--key requires a value"},
-		{"run flag as key", []string{"content", "review-run", reviewTestID, "--key", "--domain", "x"}, "--key requires a value"},
-		{"run malformed key", []string{"content", "review-run", reviewTestID, "--key", "random"}, "--key must be a UUID"},
-		{"run duplicate key", []string{"content", "review-run", reviewTestID, "--key", reviewTestKey, "--key=" + reviewTestKey}, "provide --key only once"},
-		{"result does not accept key", []string{"content", "review-result", reviewTestID, "--key", reviewTestKey}, "unsupported flag --key"},
-		{"result does not accept equals key", []string{"content", "review-result", reviewTestID, "--key=" + reviewTestKey}, "unsupported flag --key"},
-		{"run does not accept job", []string{"content", "review-run", reviewTestID, "--key", reviewTestKey, "--job", reviewTestJob}, "unsupported flag --job"},
-		{"run does not accept equals job", []string{"content", "review-run", reviewTestID, "--key", reviewTestKey, "--job=" + reviewTestJob}, "unsupported flag --job"},
-		{"result missing job value", []string{"content", "review-result", reviewTestID, "--job"}, "--job requires a value"},
-		{"result empty job", []string{"content", "review-result", reviewTestID, "--job="}, "--job requires a value"},
-		{"result blank job", []string{"content", "review-result", reviewTestID, "--job", " "}, "--job requires a value"},
-		{"result flag as job", []string{"content", "review-result", reviewTestID, "--job", "--domain", "x"}, "--job requires a value"},
-		{"result malformed job", []string{"content", "review-result", reviewTestID, "--job", "random"}, "--job must be a UUID"},
-		{"result nonhex job", []string{"content", "review-result", reviewTestID, "--job", "z597d7ec-4ec5-4dd9-b3e6-23aa148f2145"}, "--job must be a UUID"},
-		{"result unhyphenated job", []string{"content", "review-result", reviewTestID, "--job", strings.ReplaceAll(reviewTestJob, "-", "")}, "--job must be a UUID"},
-		{"result padded job", []string{"content", "review-result", reviewTestID, "--job", reviewTestJob + " "}, "--job must be a UUID"},
-		{"result duplicate job", []string{"content", "review-result", reviewTestID, "--job", reviewTestJob, "--job=" + reviewTestJob}, "provide --job only once"},
-		{"result job without content id", []string{"content", "review-result", "--job", reviewTestJob}, "exactly one content ID is required"},
+		{"run missing key", []string{"content", "review", "run", reviewTestID}, "--key is required"},
+		{"run missing key value", []string{"content", "review", "run", reviewTestID, "--key"}, "--key requires a value"},
+		{"run empty key", []string{"content", "review", "run", reviewTestID, "--key="}, "--key requires a value"},
+		{"run flag as key", []string{"content", "review", "run", reviewTestID, "--key", "--domain", "x"}, "--key requires a value"},
+		{"run malformed key", []string{"content", "review", "run", reviewTestID, "--key", "random"}, "--key must be a UUID"},
+		{"run duplicate key", []string{"content", "review", "run", reviewTestID, "--key", reviewTestKey, "--key=" + reviewTestKey}, "provide --key only once"},
+		{"result does not accept key", []string{"content", "review", "result", "get", reviewTestID, "--key", reviewTestKey}, "unsupported flag --key"},
+		{"result does not accept equals key", []string{"content", "review", "result", "get", reviewTestID, "--key=" + reviewTestKey}, "unsupported flag --key"},
+		{"run does not accept job", []string{"content", "review", "run", reviewTestID, "--key", reviewTestKey, "--job", reviewTestJob}, "unsupported flag --job"},
+		{"run does not accept equals job", []string{"content", "review", "run", reviewTestID, "--key", reviewTestKey, "--job=" + reviewTestJob}, "unsupported flag --job"},
+		{"result missing job value", []string{"content", "review", "result", "get", reviewTestID, "--job"}, "--job requires a value"},
+		{"result empty job", []string{"content", "review", "result", "get", reviewTestID, "--job="}, "--job requires a value"},
+		{"result blank job", []string{"content", "review", "result", "get", reviewTestID, "--job", " "}, "--job requires a value"},
+		{"result flag as job", []string{"content", "review", "result", "get", reviewTestID, "--job", "--domain", "x"}, "--job requires a value"},
+		{"result malformed job", []string{"content", "review", "result", "get", reviewTestID, "--job", "random"}, "--job must be a UUID"},
+		{"result nonhex job", []string{"content", "review", "result", "get", reviewTestID, "--job", "z597d7ec-4ec5-4dd9-b3e6-23aa148f2145"}, "--job must be a UUID"},
+		{"result unhyphenated job", []string{"content", "review", "result", "get", reviewTestID, "--job", strings.ReplaceAll(reviewTestJob, "-", "")}, "--job must be a UUID"},
+		{"result padded job", []string{"content", "review", "result", "get", reviewTestID, "--job", reviewTestJob + " "}, "--job must be a UUID"},
+		{"result duplicate job", []string{"content", "review", "result", "get", reviewTestID, "--job", reviewTestJob, "--job=" + reviewTestJob}, "provide --job only once"},
+		{"result job without content id", []string{"content", "review", "result", "get", "--job", reviewTestJob}, "exactly one content ID is required"},
 	}
 	for _, verb := range []string{"review-run", "review-result"} {
-		base := []string{"content", verb}
+		var base []string
 		if verb == "review-run" {
-			base = append(base, "--key", reviewTestKey)
+			base = []string{"content", "review", "run", "--key", reviewTestKey}
+		} else {
+			base = []string{"content", "review", "result", "get"}
 		}
 		for _, invalid := range []struct {
 			name string
@@ -204,7 +206,7 @@ func TestContentReviewLegacyReadCompatibility(t *testing.T) {
 				_, _ = w.Write([]byte(`{"success":true,"data":"legacy workspace"}`))
 			}))
 			defer server.Close()
-			out, err := contentReviewCLI(t, server.URL, []string{"content", "review", id, "--domain", "legacy-domain"})
+			out, err := contentReviewCLI(t, server.URL, []string{"content", "review", "get", id, "--domain", "legacy-domain"})
 			if err != nil || !strings.Contains(out, "legacy workspace") || hits.Load() != 1 {
 				t.Fatalf("legacy review failed: %v, requests=%d, %s", err, hits.Load(), out)
 			}
@@ -223,9 +225,11 @@ func TestContentReviewKeepsAPIAccessRestriction(t *testing.T) {
 				_, _ = w.Write([]byte(`{"code":"FORBIDDEN","message":"Review requires staff access"}`))
 			}))
 			defer server.Close()
-			argv := []string{"content", verb, reviewTestID}
+			var argv []string
 			if verb == "review-run" {
-				argv = append(argv, "--key", reviewTestKey)
+				argv = []string{"content", "review", "run", reviewTestID, "--key", reviewTestKey}
+			} else {
+				argv = []string{"content", "review", "result", "get", reviewTestID}
 			}
 			out, err := contentReviewCLI(t, server.URL, argv)
 			if err == nil || !strings.Contains(out, "Review requires staff access") || hits.Load() != 1 {

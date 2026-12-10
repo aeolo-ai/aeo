@@ -13,15 +13,15 @@ Run this once per brand. Your job is to get the brand from zero to fully operati
 ### Step 1: Assess current state
 
 ```bash
-aeo domain setup
+aeo brand setup get
 ```
 
-This returns a 7-item checklist. Read it and determine what's already done.
+This returns the brand onboarding checklist. Read it and determine what's already done.
 
 ### Step 2: Handle what you can directly
 
 **Brand Context** (if incomplete):
-- Run `aeo agent context` to see what exists — this returns category, value_proposition, key_features, competitors, and any existing brand_context
+- Run `aeo brand get` to see what exists — this returns category, value_proposition, key_features, competitors, and any existing brand_context
 - If `brand_context` is empty, you need to build it:
   - Use the data already in the brand context (category, value_proposition, key_features) as a starting point
   - If available, browse the domain's website for additional context
@@ -31,15 +31,15 @@ This returns a 7-item checklist. Read it and determine what's already done.
   - `aeo brand update --brand-context "..."`
 
 **Data Sources** (if empty):
-- Run `aeo content data-sources` — if no custom sources configured:
+- Run `aeo brand data-source get` — if no custom sources configured:
 - Ask the user: "Where does your team keep product data, test results, and customer feedback? (Google Drive folders, specific URLs, internal wikis, etc.)"
-- Save: `aeo content data-sources update --data-sources "## 1st-Party\n- Google Drive 'research/' — product specs, test results\n- Google Drive 'feedback/' — customer reviews\n\n## External\n- https://..."`
+- Save: `aeo brand data-source update --data-sources "## 1st-Party\n- Google Drive 'research/' — product specs, test results\n- Google Drive 'feedback/' — customer reviews\n\n## External\n- https://..."`
 
 **Content Strategy** (if incomplete):
 - Consider: brand category, industry, competition density, available channels
 - Draft a manifest with: brand positioning, content balance (% mix of how-to, comparison, thought leadership), priority queue (first 10 topics), constraints
-- Encode cadence intent in the manifest (e.g. "publish ~3 articles/week"); actual scheduling is owned by the dispatcher / automation schedules, not by `content strategy update`
-- `aeo content strategy update --manifest "..."`
+- Encode cadence intent in the manifest (e.g. "publish ~3 articles/week"); actual scheduling is owned by the dispatcher / automation schedules, not by `brand strategy update`
+- `aeo brand strategy update --manifest "..."`
 
 ### Step 3: Guide the user for external services
 
@@ -57,9 +57,9 @@ You cannot click OAuth buttons or access external admin panels. For these items,
 1. Connect Google in the dashboard: Traffic (/traffic-analysis)
    or /connect/google?domain=<domain id>
 2. Then I select the property and site:
-   aeo sites google set --ga4-property <id> --gsc-site <url>
+   aeo traffic google update --ga4-property <id> --gsc-site <url>
 ```
-Verify with `aeo sites google status` (`ready` = selected). See [setup.md](setup.md).
+Verify with `aeo traffic google get` (`ready` = selected). See [setup.md](setup.md).
 
 **Google Drive** (Data Source):
 ```
@@ -69,15 +69,15 @@ Share your brand content folder with this email (Viewer access):
 Then paste the folder URL in Writing settings (/contents/writing-settings), or tell me the URL and I'll verify it.
 ```
 
-After each item, run `aeo domain setup` to confirm completion.
+After each item, run `aeo brand setup get` to confirm completion.
 
 ### Step 4: Verify readiness
 
 ```bash
-aeo domain setup
+aeo brand setup get
 ```
 
-All 7 items must show ✅ before starting automation loops.
+All required onboarding items must show ✅ before starting automation loops.
 
 If the user hasn't completed manual steps after your initial guidance, send one reminder. Don't nag — they'll get to it when they get to it.
 
@@ -85,14 +85,14 @@ If the user hasn't completed manual steps after your initial guidance, send one 
 
 - Brand profile has `brand_context` with at least: overview, audience, and 3+ key narratives
 - Strategy manifest has: positioning, content balance percentages, and at least 5 topics in priority queue
-- All 7 setup items complete
+- All required setup items complete
 
 ### Step 5: Bootstrap visibility data
 
 After onboarding is complete, check if a visibility snapshot exists:
 
 ```bash
-aeo visibility insights
+aeo visibility get
 ```
 
 If no data exists, ask the user: "Would you like me to run an initial visibility check? This takes 3-8 minutes and gives me gap data to prioritize your first articles. Or I can start writing based on your strategy and brand context alone."
@@ -111,13 +111,13 @@ This is the core production cycle. Run it daily (or at whatever frequency the st
 Run these in parallel to understand the current state:
 
 ```bash
-aeo content topics next  # One angle + the evidence for it (same picker the writing cron uses)
-aeo content strategy     # What's the plan?
-aeo visibility insights  # Where are the gaps?
+aeo content topic next   # One angle + the evidence for it (same picker the writing cron uses)
+aeo brand strategy get   # What's the plan?
+aeo visibility get       # Where are the gaps?
 aeo content list --status=published --limit=20   # What already exists?
 ```
 
-`aeo content topics next` is free, read-only, and **deterministic** — same rank, same
+`aeo content topic next` is free, read-only, and **deterministic** — same rank, same
 inputs, every time. Two paths:
 
 1. **This week's research**, when it left a brief nobody has written yet. You get
@@ -133,8 +133,8 @@ Self-named queries ("is <brand> good for X") are excluded: winning one proves
 nothing about whether AI can discover the brand.
 
 It returns nothing in two cases — the domain has no tracked prompts at all (use
-`aeo content topics candidates` + `aeo content topics create` + `aeo content topics prompts` when Topics exist, or
-`aeo prompts portfolio` / `aeo prompts add`; avoid bare `prompts generate` on a populated
+`aeo content topic candidate run` + `aeo content topic create` + `aeo content topic prompt run` when Topics exist, or
+`aeo prompt portfolio` / `aeo prompt create`; avoid bare `prompt generate` on a populated
 set), or every ranked theme already has a recent article. The second is a real answer: nothing
 new is worth writing right now.
 
@@ -144,13 +144,13 @@ This is the most important decision you make each day. Use this priority queue:
 
 **Priority A — Gap-based (reactive)**
 - Condition: Visibility gaps exist — queries where the brand has 0% citation
-- How to find gaps: `aeo visibility insights` lists the prompts the brand did not win (contested or lost). Look for queries grouped under headings like "Not Mentioned" or with 0% mention rate. Focus on `comparison` and `foundational` stage queries first (highest impact).
+- How to find gaps: `aeo visibility get` lists the prompts the brand did not win (contested or lost). Look for queries grouped under headings like "Not Mentioned" or with 0% mention rate. Focus on `comparison` and `foundational` stage queries first (highest impact).
 - Cluster related gaps into one article when possible ("best X", "top X for Y" → single ranked_list)
 - Why first: You're invisible here. Any content is better than nothing.
 
 **Priority B — Hub-spoke expansion (proactive)**
 - Condition: Hub articles exist but lack supporting spokes
-- How to identify hubs: Run `aeo content list --status=published` and `aeo traffic pages --published-only true` to see traffic. Hub articles are broad-topic pieces — typically `ranked_list` ("Best X Tools"), `guide` ("Complete Guide to X"), or `faq` type. They cover an umbrella topic rather than a specific comparison or use-case. High-traffic articles are usually hubs.
+- How to identify hubs: Run `aeo content list --status=published` and `aeo traffic page list --published-only true` to see traffic. Hub articles are broad-topic pieces — typically `ranked_list` ("Best X Tools"), `guide` ("Complete Guide to X"), or `faq` type. They cover an umbrella topic rather than a specific comparison or use-case. High-traffic articles are usually hubs.
 - How to identify spoke opportunities: Look at a hub's subheadings, list items, or FAQ questions. Each one is a potential spoke article. If "Best Project Management Tools" is a hub, "Asana vs Monday.com" or "Project Management for Remote Teams" are spokes.
 - Pick the hub with most traffic → generate a subtopic spoke
 - The spoke MUST link back to the hub (canonical cross-link)
@@ -167,13 +167,13 @@ This is the most important decision you make each day. Use this priority queue:
 - Write timely content that connects the trend to the brand's expertise
 - Why: Captures temporal search intent before competitors do
 
-**No match → skip today.** Not every day needs new content. Quality over quantity. If nothing from A-D fits, use the day for content review (`aeo content review <id>`) or refreshing an existing article instead.
+**No match → skip today.** Not every day needs new content. Quality over quantity. If nothing from A-D fits, use the day for content review (`aeo content review get <id>`) or refreshing an existing article instead.
 
 ### Step 3: Write the article
 
 Before writing, read:
 - [content-create.md](content-create.md) — writing guidelines and pre-flight checklist
-- The brand's `brand_context` via `aeo agent context`
+- The brand's `brand_context` via `aeo brand get`
 - Task-specific reference analysis or sample copy only when the user explicitly selected/provided it
 
 Default external-agent path: write locally, then import with `aeo content import`. Use `aeo content generate` only when the user explicitly wants Aeolo to run a server-side paid generation job. Key requirements:
@@ -210,7 +210,7 @@ Verify deployment succeeded. Note the published URL.
 the loop never closed for those channels, and the blog article is now the whole deliverable. Do
 not draft, import, approve, or publish channel posts.
 
-Instead, finish the cycle on the article itself: verify crawlability/SSR and trigger discovery — `aeo seo indexing <id> --enabled true` pings IndexNow for **Bing/ChatGPT/Naver/Yandex** (Google ignores IndexNow; use the manual GSC URL Inspection flow in [gsc-indexing.md](gsc-indexing.md), ~10 URLs/property/day) — then evaluate citation impact on a 28-day+ repeated-measurement horizon.
+Instead, finish the cycle on the article itself: verify crawlability/SSR and trigger discovery — `aeo seo indexing update <id> --enabled true` pings IndexNow for **Bing/ChatGPT/Naver/Yandex** (Google ignores IndexNow; use the manual GSC URL Inspection flow in [gsc-indexing.md](gsc-indexing.md), ~10 URLs/property/day) — then evaluate citation impact on a 28-day+ repeated-measurement horizon.
 
 ### Step 7: Log what you did
 
@@ -235,8 +235,8 @@ aeo visibility run --engines=chatgpt,gemini,perplexity
 This takes 3-8 minutes. While waiting, gather metrics:
 
 ```bash
-aeo traffic pages --published-only true  # Published pages with GA4 + GSC
-aeo traffic search-console --days 30     # Site-level: top queries, pages, countries
+aeo traffic page list --published-only true  # Published pages with GA4 + GSC
+aeo traffic search-console get --days 30     # Site-level: top queries, pages, countries
 ```
 
 Then poll the visibility check:
@@ -246,7 +246,7 @@ aeo visibility poll <jobId>
 
 Once complete:
 ```bash
-aeo visibility insights           # Latest visibility check
+aeo visibility get                # Latest visibility check
 ```
 
 ### Step 2: Analyze
@@ -286,7 +286,7 @@ Based on analysis, decide if the strategy needs updating:
 
 If updating:
 ```bash
-aeo content strategy update --manifest "..."
+aeo brand strategy update --manifest "..."
 ```
 
 **Flag for refresh:**
@@ -331,13 +331,13 @@ The workflows above describe **what** to do. This section describes **when**.
 | Weekly Report | Monday 10:00 UTC | `0 10 * * 1` | Setup 7/7 ✅ |
 | Monthly Audit | 1st of month 10:00 UTC | `0 10 1 * *` | Setup 7/7 ✅ |
 
-Register these using your runtime's scheduling mechanism. Cadence lives in the automation schedules / dispatcher — not in `content strategy update`, which only sets the manifest. Each schedule invokes the corresponding workflow section above.
+Register these using your runtime's scheduling mechanism. Cadence lives in the automation schedules / dispatcher — not in `brand strategy update`, which only sets the manifest. Each schedule invokes the corresponding workflow section above.
 
 ### Activation
 
 Before enabling any automated loop:
-1. `aeo domain setup` → all 7 items must be ✅
-2. `aeo content strategy` → a manifest must exist
+1. `aeo brand setup get` → all required setup items must be ✅
+2. `aeo brand strategy get` → a manifest must exist
 
 If prerequisites aren't met, skip the cycle and check again next trigger.
 
@@ -348,7 +348,7 @@ Tune the Daily Content cron to the brand's desired publishing rhythm:
 - weekly → `0 9 * * 1` (Mondays only)
 - biweekly → `0 9 * * 1` (every other Monday — track last-run date)
 
-Adjust cadence in the automation schedules / dispatcher; `content strategy update` no longer carries scheduling fields.
+Adjust cadence in the automation schedules / dispatcher; `brand strategy update` no longer carries scheduling fields.
 
 ### Review
 
@@ -363,7 +363,7 @@ Things will break. Here's how to handle it:
 | Error | Response |
 |-------|----------|
 | API call fails | `aeo diag report` (auto-submit diagnostics) → retry once → skip if still failing |
-| Deploy fails | Check the channel connection: `aeo domain setup` → if "Somewhere to publish" ⬜, guide reconnection |
+| Deploy fails | Check the channel connection: `aeo brand setup get` → if "Somewhere to publish" ⬜, guide reconnection |
 | Visibility check timeout (>10min) | Skip this week, retry next cycle |
 | Content quality gate fails | Fix the specific issue and re-check — don't deploy subpar content |
 | Rate limit / 429 | Wait 60 seconds, retry. If persistent, reduce daily frequency |
@@ -398,9 +398,9 @@ Don't escalate for routine issues you can handle yourself. The user trusts you t
 Fetch agent context, audit report, and visibility data in parallel:
 
 ```bash
-aeo agent context  > /tmp/aeo_brand.md &
-aeo seo audit  > /tmp/aeo_audit.md &
-aeo visibility insights > /tmp/aeo_visibility.md &
+aeo brand get  > /tmp/aeo_brand.md &
+aeo seo audit get  > /tmp/aeo_audit.md &
+aeo visibility get > /tmp/aeo_visibility.md &
 wait
 ```
 
@@ -435,10 +435,10 @@ wants to work on.
 Use the supported connector path with the existing aeo login:
 
 ```bash
-aeo automation schedules --domain <id>
-aeo automation schedules --format json --domain <id>
+aeo automation schedule list --domain <id>
+aeo automation schedule list --format json --domain <id>
 # After approval: updates the schedule, does not start a measurement.
-aeo automation schedules set --track visibility --repeat 3 --domain <id>
+aeo automation schedule update --track visibility --repeat 3 --domain <id>
 ```
 
 The visibility read shows **saved repeat**, **effective repeat per prompt per engine**, the owner's **plan limit**, configured engines and market. A missing saved repeat defaults to 1. An old saved repeat can exceed today's plan allowance; the effective value uses the same helper as the dispatcher. JSON exposes these as `measurement.configuredRepeat`, `repeat`, and `repeatMax`. Re-read after updates. Omitted flags preserve the other settings; invalid or explicitly over-plan repeat is rejected without saving.

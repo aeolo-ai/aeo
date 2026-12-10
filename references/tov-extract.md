@@ -8,14 +8,14 @@ needs it. Do not merge analysis into `brand_context` automatically.
 
 ---
 
-## /aeo content posts analyze --url <URL>
+## /aeo content reference analyze --url <URL>
 
 One URL per invocation. Works for both your own channels and reference/benchmark accounts.
 
 ```
-/aeo content posts analyze --url https://www.threads.com/@yourbrand.official --mode owned        ← own channel
-/aeo content posts analyze --url https://www.linkedin.com/company/yourbrand/ --mode owned        ← own channel
-/aeo content posts analyze --url https://www.threads.com/@competitor.account --mode reference    ← reference
+/aeo content reference analyze --url https://www.threads.com/@yourbrand.official --mode owned        ← own channel
+/aeo content reference analyze --url https://www.linkedin.com/company/yourbrand/ --mode owned        ← own channel
+/aeo content reference analyze --url https://www.threads.com/@competitor.account --mode reference    ← reference
 ```
 
 **Flags:**
@@ -34,16 +34,16 @@ One URL per invocation. Works for both your own channels and reference/benchmark
 
 ### Step 1 — Queue Aeolo Analysis
 
-Run `aeo content posts analyze` with one user-provided URL. Aeolo's background job owns
+Run `aeo content reference analyze` with one user-provided URL. Aeolo's background job owns
 URL collection and analysis; do not invoke a local browser helper, automate
 Chrome, or manually scroll and extract page text as a substitute.
 
 ```bash
-aeo content posts analyze --url <URL> --mode owned|reference [--provider <provider>] [--limit <n>]
+aeo content reference analyze --url <URL> --mode owned|reference [--provider <provider>] [--limit <n>]
 ```
 
 Keep the returned job ID. After the job completes, read the stored result with
-`aeo content reference style --url <URL>` (add `--provider` when URL inference is not
+`aeo content reference style get --url <URL>` (add `--provider` when URL inference is not
 enough). If Aeolo reports insufficient evidence or an access restriction, state
 that limitation instead of attempting a client-side login-wall workaround.
 
@@ -63,11 +63,11 @@ that limitation instead of attempting a client-side login-wall workaround.
 
 ### Step 2 — Determine Context
 
-Is this the brand's own channel or a reference account? Express the decision with `--mode owned|reference` on the `content posts analyze` call.
+Is this the brand's own channel or a reference account? Express the decision with `--mode owned|reference` on the `content reference analyze` call.
 
 | Signal | Own Channel | Reference |
 |--------|------------|-----------|
-| URL matches a registered channel (`/aeo sites list`) | Own | — |
+| URL matches a registered channel (`/aeo site list`) | Own | — |
 | User specified "reference" or "benchmark" | — | Reference |
 | URL is for a different brand | — | Reference |
 | Unclear | Ask the user | — |
@@ -191,9 +191,9 @@ Only propose durable brand-context changes if the analysis reveals a rule that s
 ## Multiple Runs
 
 ```
-Run 1: /aeo content posts analyze --url https://threads.com/@mybrand     → Core Voice + Threads style brief
-Run 2: /aeo content posts analyze --url https://linkedin.com/company/x   → LinkedIn style brief
-Run 3: /aeo content posts analyze --url https://threads.com/@competitor   → Reference benchmark brief
+Run 1: /aeo content reference analyze --url https://threads.com/@mybrand     → Core Voice + Threads style brief
+Run 2: /aeo content reference analyze --url https://linkedin.com/company/x   → LinkedIn style brief
+Run 3: /aeo content reference analyze --url https://threads.com/@competitor   → Reference benchmark brief
 ```
 
 Each reviewed run should remain a selectable analysis/reference result. Promote

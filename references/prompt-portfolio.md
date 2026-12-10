@@ -1,17 +1,17 @@
 # Prompt Portfolio (safe restructure)
 
-Use this agent-only workflow for `/aeo prompts portfolio <domain_id>`. It is not a
+Use this agent-only workflow for `/aeo prompt portfolio <domain_id>`. It is not a
 bare `aeo` CLI verb. This is the **only** safe way to restructure a live tracked
 Prompt set — recover a shrunk portfolio, swap categories, or hit an exact target
 count — because it previews an exact diff and gets explicit confirmation *before*
 any write.
 
-> **Why this exists.** `aeo prompts generate` proposes *and* mutates in one shot: it
+> **Why this exists.** `aeo prompt generate` proposes *and* mutates in one shot: it
 > saves straight to `tracked`, its `--count` is a generation hint (not an exact
 > contract), and it computes no keep/retire/replace diff. Run against a live
 > portfolio it has shrunk a real one 30 → 14 (AEO-208/AEO-212). Never use
-> `prompts generate` to clean up or restructure a live portfolio, and never
-> bulk-untrack existing Prompts without the full plan below. `prompts generate` is
+> `prompt generate` to clean up or restructure a live portfolio, and never
+> bulk-untrack existing Prompts without the full plan below. `prompt generate` is
 > safe only to seed a brand-new/empty portfolio.
 
 ## Input
@@ -26,11 +26,11 @@ portfolio to hit it exactly, do not write; report why and stop.
 Run independent reads in parallel when possible:
 
 ```bash
-aeo prompts list --status tracked -d <domain_id>
-aeo prompts list --status untracked -d <domain_id>
-aeo content topics list -d <domain_id>
-aeo content strategy -d <domain_id>
-aeo agent context -d <domain_id>
+aeo prompt list --status tracked -d <domain_id>
+aeo prompt list --status untracked -d <domain_id>
+aeo content topic list -d <domain_id>
+aeo brand strategy get -d <domain_id>
+aeo brand get -d <domain_id>
 ```
 
 Capture, before proposing anything:
@@ -116,13 +116,13 @@ left below target mid-flight, and treat the batch as all-or-nothing:
 
 ```bash
 # reactivate / update existing rows first, then add, then untrack last
-aeo prompts update <id> --status tracked --stage <s> --segment <tags> -d <domain_id>
-aeo prompts add --prompts-json '[{"prompt":"…","stage":"…"}]' -d <domain_id>
-aeo content topics assign-prompts <topicId> --prompt-ids <id,id,…> -d <domain_id>
-aeo prompts update <id> --status untracked -d <domain_id>   # removals LAST
+aeo prompt update <id> --status tracked --stage <s> --segment <tags> -d <domain_id>
+aeo prompt create --prompts-json '[{"prompt":"…","stage":"…"}]' -d <domain_id>
+aeo content topic assign <topicId> --prompt-ids <id,id,…> -d <domain_id>
+aeo prompt update <id> --status untracked -d <domain_id>   # removals LAST
 ```
 
-- **Re-check the revision first.** Re-read `prompts list --status tracked` and confirm
+- **Re-check the revision first.** Re-read `prompt list --status tracked` and confirm
   the tracked id set still matches what you previewed. If it changed (someone else
   edited the portfolio since preview), **abort** — the preview is stale; re-run from
   step 1. Do not write a stale plan.
@@ -135,8 +135,8 @@ aeo prompts update <id> --status untracked -d <domain_id>   # removals LAST
 Then verify with fresh reads — do not report success on the plan alone:
 
 ```bash
-aeo prompts list --status tracked -d <domain_id>
-aeo content topics list -d <domain_id>
+aeo prompt list --status tracked -d <domain_id>
+aeo content topic list -d <domain_id>
 ```
 
 The portfolio is correct only when **all** hold:

@@ -18,10 +18,10 @@ func TestBuildPromptsListPath(t *testing.T) {
 		want    string
 		wantErr bool
 	}{
-		{name: "unfiltered", args: []string{"prompts", "list"}, want: "/prompts"},
-		{name: "tracked", args: []string{"prompts", "list", "--status", "tracked"}, want: "/prompts?status=tracked"},
-		{name: "untracked", args: []string{"prompts", "list", "--status=untracked"}, want: "/prompts?status=untracked"},
-		{name: "invalid", args: []string{"prompts", "list", "--status", "paused"}, wantErr: true},
+		{name: "unfiltered", args: []string{"prompt", "list"}, want: "/prompts"},
+		{name: "tracked", args: []string{"prompt", "list", "--status", "tracked"}, want: "/prompts?status=tracked"},
+		{name: "untracked", args: []string{"prompt", "list", "--status=untracked"}, want: "/prompts?status=untracked"},
+		{name: "invalid", args: []string{"prompt", "list", "--status", "paused"}, wantErr: true},
 	}
 
 	for _, tt := range tests {
@@ -45,7 +45,7 @@ func TestBuildPromptsListPath(t *testing.T) {
 
 func TestBuildPromptsGenerateBody(t *testing.T) {
 	body, err := buildPromptsGenerateBody([]string{
-		"prompts", "generate",
+		"prompt", "generate",
 		"--count", "12",
 		"--languages", "en, ko,en",
 		"--instruction", "Prioritize comparison prompts.",
@@ -76,10 +76,10 @@ func TestBuildPromptsGenerateBodyRejectsInvalidInput(t *testing.T) {
 		args     []string
 		domainID string
 	}{
-		{name: "missing domain", args: []string{"prompts", "generate"}},
-		{name: "zero count", args: []string{"prompts", "generate", "--count", "0"}, domainID: "domain-1"},
-		{name: "invalid count", args: []string{"prompts", "generate", "--count", "many"}, domainID: "domain-1"},
-		{name: "empty languages", args: []string{"prompts", "generate", "--languages", ",,"}, domainID: "domain-1"},
+		{name: "missing domain", args: []string{"prompt", "generate"}},
+		{name: "zero count", args: []string{"prompt", "generate", "--count", "0"}, domainID: "domain-1"},
+		{name: "invalid count", args: []string{"prompt", "generate", "--count", "many"}, domainID: "domain-1"},
+		{name: "empty languages", args: []string{"prompt", "generate", "--languages", ",,"}, domainID: "domain-1"},
 	}
 
 	for _, tt := range tests {

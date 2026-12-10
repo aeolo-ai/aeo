@@ -7,110 +7,89 @@ Each command below reads or changes one dashboard screen through the same route 
 
 ## team — Members screen: team, roles, invitations
 
-- `aeo team members` — Team members of this domain with role and join date. Same data and rules as the dashboard screen.
-- `aeo team members invitations` — Pending invitations of this domain (email, role, expiry). Same data and rules as the dashboard screen.
-- `aeo team show` — What the signed-in person belongs to: the team they own (members, pending invitations), teams they joined, and domains they were invited to alone. Each owner has one team, and its members reach all the owner's domains.
+- `aeo team member list` — Team members of this domain with role and join date. Same data and rules as the dashboard screen.
+- `aeo team member invitation list` — Pending invitations of this domain (email, role, expiry). Same data and rules as the dashboard screen.
+- `aeo team get` — What the signed-in person belongs to: the team they own (members, pending invitations), teams they joined, and domains they were invited to alone. Each owner has one team, and its members reach all the owner's domains.
 - `aeo team rename --name <name>` — Rename the team you own. The default name is "{Owner}'s Team". _(write)_
-- `aeo team invite --email <email> --role editor|viewer` — Invite a person to the team you own (sends the invitation mail). They reach ALL your domains, including future ones; to share one domain use `team members invite`. Confirm first; the response lists them in team_domains. _(external)_
-- `aeo team invite-link --role editor|viewer` — Create a one-time team invite link with no email and no mail. Whoever opens it first joins the team you own and reaches ALL your domains, including future ones; it expires in 7 days. Anyone holding the link can use it, so confirm the role first. Cancel with `team invite-cancel`. _(write)_
-- `aeo team invite-cancel <invitationId>` — Cancel a pending invitation to your team. _(write)_
-- `aeo team role <userId> --role editor|viewer` — Change a team member's role on all your domains. _(write)_
-- `aeo team remove <userId>` — Remove a person from your team and all your domains. Confirm first. _(write)_
-- `aeo team leave --owner-id <ownerId>` — Leave a team you joined (owner_id from `team show`). You lose all its domains. Confirm first. _(write)_
-- `aeo team members invite --email <email> --role editor|viewer|owner` — Invite to this domain only; for every domain of the team use `team invite`. Invite a person by email (sends the invitation mail). Owner/editor rules as on the Members screen. Confirm the address and role with the user first. _(external)_
-- `aeo team members invite-link --email <email> --role editor|viewer` — Create an invite link addressed to one email, without sending mail. This domain only. _(write)_
-- `aeo team members invite-cancel <invitationId>` — Cancel a pending invitation. _(write)_
-- `aeo team members role <memberId> --role owner|editor|viewer` — Change a member's role (owners only; the last owner cannot be demoted). memberId is the user_id from `team members`. _(write)_
-- `aeo team members remove <memberId>` — A team member is removed with `team remove`. Remove a member from this domain, or leave it yourself (your own user_id; memberId is the user_id from `team members`). Irreversible for that member's access; confirm first. _(write)_
-- `aeo team invitations` — Invitations addressed to the signed-in user, across domains (the Home invitation banner).
-- `aeo team invitations decline <invitationId>` — Decline an invitation addressed to the signed-in user. _(write)_
-- `aeo team invitations accept --token <token>` — Accept an invitation from its link token (joins that brand). _(write)_
+- `aeo team invite --email <email> --role editor|viewer` — Invite a person to the team you own (sends the invitation mail). They reach ALL your domains, including future ones; to share one domain use `team member invite`. Confirm first; the response lists them in team_domains. _(external)_
+- `aeo team invite-link create --role editor|viewer` — Create a one-time team invite link with no email and no mail. Whoever opens it first joins the team you own and reaches ALL your domains, including future ones; it expires in 7 days. Anyone holding the link can use it, so confirm the role first. Cancel with `team invite cancel`. _(write)_
+- `aeo team invite cancel <invitationId>` — Cancel a pending invitation to your team. _(write)_
+- `aeo team role update <userId> --role editor|viewer` — Change a team member's role on all your domains. _(write)_
+- `aeo team delete <userId>` — Remove a person from your team and all your domains. Confirm first. _(write)_
+- `aeo team leave --owner-id <ownerId>` — Leave a team you joined (owner_id from `team get`). You lose all its domains. Confirm first. _(write)_
+- `aeo team member invite --email <email> --role editor|viewer|owner` — Invite to this domain only; for every domain of the team use `team invite`. Invite a person by email (sends the invitation mail). Owner/editor rules as on the Members screen. Confirm the address and role with the user first. _(external)_
+- `aeo team member invite-link create --email <email> --role editor|viewer` — Create an invite link addressed to one email, without sending mail. This domain only. _(write)_
+- `aeo team member invite cancel <invitationId>` — Cancel a pending invitation. _(write)_
+- `aeo team member role update <memberId> --role owner|editor|viewer` — Change a member's role (owners only; the last owner cannot be demoted). memberId is the user_id from `team member list`. _(write)_
+- `aeo team member delete <memberId>` — A team member is removed with `team delete`. Remove a member from this domain, or leave it yourself (your own user_id; memberId is the user_id from `team member list`). Irreversible for that member's access; confirm first. _(write)_
+- `aeo team invitation list` — Invitations addressed to the signed-in user, across domains (the Home invitation banner).
+- `aeo team invitation decline <invitationId>` — Decline an invitation addressed to the signed-in user. _(write)_
+- `aeo team invitation accept --token <token>` — Accept an invitation from its link token (joins that brand). _(write)_
 
 ## account chat-usage — Agent chat usage meter
 
-- `aeo account chat-usage` — Agent chat usage meter for the selected domain (used/limit and reset), as on Settings › Billing.
+- `aeo account chat-usage get` — Agent chat usage meter for the selected domain (used/limit and reset), as on Settings › Billing.
 
-## account plans — Purchasable plans (read only)
+## account plan — Purchasable plans (read only)
 
-- `aeo account plans` — Purchasable plans with prices and credits, as on the Plans screen. Reading only: the agent never starts a checkout.
+- `aeo account plan list` — Purchasable plans with prices and credits, as on the Plans screen. Reading only: the agent never starts a checkout.
 
-## reports monthly — Stored monthly report (Reports screen)
+## report monthly — Stored monthly report (Reports screen)
 
-- `aeo reports monthly [--month YYYY-MM | --start YYYY-MM-DD --end YYYY-MM-DD] [--time-zone Area/City]` — The stored report on the Reports screen for a month (default: this month, UTC) or a date range: score, trend, what changed, traffic, work completed, index status, per-engine scores. Reads the stored copy; it does not generate one.
+- `aeo report monthly get [--month YYYY-MM | --start YYYY-MM-DD --end YYYY-MM-DD] [--time-zone Area/City]` — The stored report on the Reports screen for a month (default: this month, UTC) or a date range: score, trend, what changed, traffic, work completed, index status, per-engine scores. Reads the stored copy; it does not generate one.
 
-## reports delivery — Report email delivery
+## report delivery — Report email delivery
 
-- `aeo reports delivery` — Report email delivery: on/off and recipients.
-- `aeo reports delivery set --input-json '{"enabled":true,"recipients":["a@x.com"],"locale":"en|ko","timeZone":"Asia/Seoul","revision":N}'` — Turn report emails on/off and replace recipients, language and time zone. Read `reports delivery` first and send its revision back. _(write)_
+- `aeo report delivery get` — Report email delivery: on/off and recipients.
+- `aeo report delivery update --input-json '{"enabled":true,"recipients":["a@x.com"],"locale":"en|ko","timeZone":"Asia/Seoul","revision":N}'` — Turn report emails on/off and replace recipients, language and time zone. Read `report delivery get` first and send its revision back. _(write)_
+
+## report layout — Report layout presets
+
+- `aeo report layout list` — Saved report layout presets for the selected brand. Element order and widths only; data follows the selected report period.
+- `aeo report layout create --input-json <json>` — Save a report layout preset (a report template): {name,spec:{version:2,blocks:[{id,type:"section",section,width:"full"|"half"}],only?:true,period?:"latest"|"this_month"|"last_month"|"last_7"|"last_30"|"last_90"}}. only=true shows just the listed sections; period opens the template on that relative period. Requires editor access. _(write)_
+- `aeo report layout update <layoutId> --input-json <json>` — Update a report layout preset. Read `report layout list` first; send name, spec, and expectedUpdatedAt from the stored preset. Conflicting edits are rejected. _(write)_
+
+## report check — Stored report for one check
+
+- `aeo report check get <checkId>` — The stored report for one visibility check (reads the stored copy; does not generate).
+
+## report opportunity — Visibility × Search Console opportunities
+
+- `aeo report opportunity list [--limit 20]` — Opportunities that cross AI visibility with Search Console (the traffic report's gap-first list).
+
+## report discover — Discover AI-search research sessions and shareable HTML/PDF reports
+
+- `aeo report discover list` — List Discover AI-search research sessions for this domain with credit budget state and shareable HTML/PDF report links.
+- `aeo report discover get <sessionId> [--section summary|prompts|competitors|citations|demand|audits|raw_sample]` — Read one Discover research session's stored findings, scores, demand data, URL audits, and shareable report links.
 
 ## automation calendar — Automation calendar month
 
-- `aeo automation calendar [--month YYYY-MM]` — The Automation calendar month: every booked writing, visibility, review and deploy event with totals.
-
-## automation schedules — Save Automation schedules with every field
-
-- `aeo automation schedules save --input-json '{"schedules":[...]}'` — Save Automation schedules with every field the screen edits (per-destination target_channel_id, engines, articleLength, locales, reference, hero_sweep, research/locale task rows). Read `automation schedules --format json` first and send back the edited rows. _(write)_
-
-## content research — Research plans and briefs
-
-- `aeo content research list` — Research plans and their briefs (status, briefs written, sources).
-- `aeo content research log <planId>` — One research plan's run log.
-- `aeo content research write <planId> --brief <index>` — Start writing the article for brief N of a research plan (credit-metered like content generate). _(execute)_
-- `aeo content research delete <planId>` — Delete a research plan (the screen's rules on which plans may be deleted apply). _(write)_
-
-## content planning — Planning allocation, settings, preview, queue, theses, strategist
-
-- `aeo content planning allocation [--channel-id <id>]` — Planning allocation: the topic mix ratios, expected revision and per-channel overrides.
-- `aeo content planning allocation set --input-json '{"ratios":{...},"expectedRevision":N,"expectedDefaultRevision":N}' [--channel-id <id>] [--query settingsOnly=true]` — Save the planning allocation (send the revisions you read; both are required for a channel override). _(write)_
-- `aeo content planning allocation reset --channel-id <id> --input-json '{"expectedRevision":N}'` — Drop a channel's allocation override back to the domain default. _(write)_
-- `aeo content planning settings [--channel-id <id>]` — The composer's planning settings (method, language, channel defaults).
-- `aeo content planning preview --method coverage|competition|external --language <l>` — Next-topic candidates for one planning method, as the Planning screen previews them.
-- `aeo content planning choices` — Topics queued as the next articles (the Planning screen's queue).
-- `aeo content planning theses --language <l> --market <code>` — Build (or read cached) topic theses for a language and market, as the Planning screen does. May take minutes. _(execute)_
-- `aeo content planning strategist [--before-revision N]` — The planning strategist's plan and its conversation (/contents/strategist).
-- `aeo content planning strategist ask --input-json '{"requestId":"uuid","expectedRevision":N,"message":"…","language":"ko|en"}'` — One turn of the planning strategist (it may revise the plan). _(execute)_
-
-## content competitors — Competitor ranking and playbooks
-
-- `aeo content competitors list` — Ranking of the websites AI answers cited (news media, directories and other brands' sites alike, by kind), with playbook status (active/archived). These are sites to learn from or get placed on, not the brand's competitors: for which brands AI names instead of this one, read `visibility insights --lens sov`.
-- `aeo content competitors show <competitorKey>` — One competitor's insights (what they publish and where they win).
-- `aeo content competitors learning <competitorKey>` — Stored cross-article learning for one competitor (never generated on read).
-- `aeo content competitors activate <competitorKey>` — Activate a competitor playbook. _(write)_
-- `aeo content competitors archive <competitorKey>` — Archive a competitor playbook. _(write)_
-- `aeo content competitors plan --input-json '{"planId":"…","checkId":"…",…}'` — Create a content plan from a competitor (as the screen's "plan from competitor"). _(execute)_
-- `aeo content competitors merges` — Competitor merge groups (names merged into one brand), revision and rebuild job.
-- `aeo content competitors merge --input-json '{"checkId":"…","memberKeys":["a","b"],"representativeKey":"a","expectedRevision":N}'` — Merge competitor names into one brand, as the rankings card. _(write)_
-- `aeo content competitors unmerge <mergeId> --expected-revision N` — Undo a competitor merge. _(write)_
-- `aeo content competitors blocklist` — Excluded competitor names for this domain (brand_name_blocklist) and rebuild status.
-- `aeo content competitors block --input-json '{"displayName":"Doctors"}'` — Exclude a non-brand or unwanted competitor name from visibility rankings and future extraction. _(write)_
-- `aeo content competitors unblock <nameKey>` — Restore an excluded competitor name back into rankings. _(write)_
-- `aeo content competitors track --input-json '{"name":"…","domain":"example.com"}'` — Track a competitor for comparison (the comparison picker's add). _(write)_
-- `aeo content competitors tracked` — Tracked competitors as the comparison picker lists them.
+- `aeo automation calendar get [--month YYYY-MM]` — The Automation calendar month: every booked writing, visibility, review and deploy event with totals.
 
 ## content history — Article revision history
 
-- `aeo content history <id> [--limit 50]` — An article's revision history (who/when/what changed).
+- `aeo content history list <id> [--limit 50]` — An article's revision history (who/when/what changed).
 
 ## content revision — Article revisions and restore
 
-- `aeo content revision <id> <revision>` — One stored revision of an article.
+- `aeo content revision get <id> <revision>` — One stored revision of an article.
 - `aeo content revision restore <id> <revision> [--expected-updated-at ISO]` — Restore an article to a stored revision (the current text is kept as a new revision). _(write)_
 
 ## content refresh — Refresh a published article at its live URL
 
-- `aeo content refresh <id>` — Refresh state of a published article: the live text, the latest refresh job, its draft (compare before applying), applied refreshes and when the next one is allowed (28 days apart).
-- `aeo content refresh start <id> [--mode fast|default|deep]` — Start a refresh of a published article: writes an improved draft of the same article (same URL, same reader question) for review. Costs writing credits. Nothing on the live page changes until apply. _(execute)_
+- `aeo content refresh get <id>` — Refresh state of a published article: the live text, the latest refresh job, its draft (compare before applying), applied refreshes and when the next one is allowed (28 days apart).
+- `aeo content refresh run <id> [--mode fast|default|deep]` — Start a refresh of a published article: writes an improved draft of the same article (same URL, same reader question) for review. Costs writing credits. Nothing on the live page changes until apply. _(execute)_
 - `aeo content refresh apply <id> --job <writingJobId> --expected-updated-at ISO` — Replace the live article with its reviewed refresh draft and push it to the site. Keeps URL, publish date and cover. Show the user the draft and get their approval first; refused if the live article or the site post changed since. _(external)_
 - `aeo content refresh verify <id>` — Check that the live page now shows the applied refresh (fetches the public URL; the result is kept on the refresh). Run after apply; the managed site can take a few minutes. _(write)_
 
-## content comments — Article comment threads
+## content comment — Article comment threads
 
-- `aeo content comments <id>` — Comment threads on an article (anchors, messages, status).
-- `aeo content comments create <id> --input-json '{"anchorQuote":"…","body":"…"}'` — Start a comment thread on a quoted passage. _(write)_
-- `aeo content comments reply <id> <threadId> --body "…"` — Reply in a comment thread. _(write)_
-- `aeo content comments update <id> <threadId> --input-json '{"status":"resolved"}'` — Resolve/reopen or edit a comment thread. _(write)_
-- `aeo content comments delete <id> <threadId>` — Delete a comment thread. _(write)_
-- `aeo content comments agent <id> <threadId> --block-html '<p>…</p>'` — Ask the editor's AI to answer a comment thread with a proposed patch (chat-metered). _(execute)_
+- `aeo content comment list <id>` — Comment threads on an article (anchors, messages, status).
+- `aeo content comment create <id> --input-json '{"anchorQuote":"…","body":"…"}'` — Start a comment thread on a quoted passage. _(write)_
+- `aeo content comment reply <id> <threadId> --body "…"` — Reply in a comment thread. _(write)_
+- `aeo content comment update <id> <threadId> --input-json '{"status":"resolved"}'` — Resolve/reopen or edit a comment thread. _(write)_
+- `aeo content comment delete <id> <threadId>` — Delete a comment thread. _(write)_
+- `aeo content comment agent <id> <threadId> --block-html '<p>…</p>'` — Ask the editor's AI to answer a comment thread with a proposed patch (chat-metered). _(execute)_
 
 ## content schedule — Timed publishing
 
@@ -120,429 +99,378 @@ Each command below reads or changes one dashboard screen through the same route 
 
 - `aeo content unschedule --input-json '{"items":[{"content_id":"…"}]}'` — Cancel booked timed publishing. _(write)_
 
-## content jobs — Writing jobs: list with events/config, stop, or retry
+## content job — Writing jobs: stop or retry
 
-- `aeo content jobs stop <jobId>` — Stop a writing job that is still running (content jobs cancel only deletes finished jobs). _(write)_
-- `aeo content jobs retry <jobId>` — Retry a failed writing job with its original inputs (credit-metered). _(execute)_
-- `aeo content jobs all [--query media=blog&active=false]` — Writing jobs as the screen lists them, with events and config.
+- `aeo content job cancel <jobId>` — Stop a writing job that is still running (use `content job delete` to remove finished jobs). _(write)_
+- `aeo content job retry <jobId>` — Retry a failed writing job with its original inputs (credit-metered). _(execute)_
+
+## content create — Create blank draft
+
+- `aeo content create [--title …] [--article-type …] [--language …]` — Create a blank draft (the New article button). _(write)_
 
 ## content edition — Hand-written locale edition
 
-- `aeo content edition manual <id> --language <locale>` — Add an empty locale edition to write by hand (no credits; content editions generates one). _(write)_
+- `aeo content edition manual create <id> --language <locale>` — Add an empty locale edition to write by hand (no credits; `content edition create` generates one). _(write)_
 
-## content batch — Bulk article change/delete
+## content batch — Bulk article update, delete, or publish
 
-- `aeo content batch --input-json '{"ids":["…"],"updates":{"status":"…"}}'` — Change several articles at once, as the Articles screen's selection bar does. _(write)_
+- `aeo content batch update --input-json '{"ids":["…"],"updates":{"status":"…"}}'` — Change several articles at once, as the Articles screen's selection bar does. _(write)_
 - `aeo content batch delete --input-json '{"ids":["…"]}'` — Delete several articles at once. Confirm the list first. _(write)_
+- `aeo content batch publish --platform shopify|wordpress|cafe24 --input-json '{"channel_id":"…","content_ids":[…]}'` — Deploy several articles to one destination at once. _(external)_
+
+## content begin-edit — Open review revision of approved article
+
+- `aeo content begin-edit <id> --expected-updated-at ISO` — Open a review revision of an approved article without touching the live version. _(write)_
+
+## content thumbnail — Cover-only push to live post
+
+- `aeo content thumbnail publish <contentId> --platform shopify|wordpress` — Push only the cover image to the live post (body and title untouched). _(external)_
+
+## content wordpress — Pull live WordPress post back into draft
+
+- `aeo content wordpress pull <id>` — Copy the live WordPress post back into the article (the fix when a redeploy refuses with REMOTE_MODIFIED). _(write)_
+
+## content family — Article language family
+
+- `aeo content family get <id>` — An article's language family: the original and every edition with status (the edition switcher).
+
+## content schema — Article structured data
+
+- `aeo content schema get <id>` — The structured data (JSON-LD) the article ships with.
+
+## content image — Images linked to an article
+
+- `aeo content image list <id> [--limit 40]` — Images linked to an article (the thumbnail picker).
 
 ## content legal — Regulatory/legal review state
 
-- `aeo content legal <id>` — An article's regulatory/legal review state: submissions, findings and who approved.
+- `aeo content legal get <id>` — An article's regulatory/legal review state: submissions, findings and who approved.
 
-## content og-assets — Cover/sharing-card template assets
+## content og-asset — Cover/sharing-card template assets
 
-- `aeo content og-assets` — The cover frame and sharing-card template assets (logo, background, frame).
+- `aeo content og-asset list` — The cover frame and sharing-card template assets (logo, background, frame).
 
 ## content og-preview — Cover/sharing-card preview
 
-- `aeo content og-preview --input-json '{"sampleTitle":"…",…}'` — Render the sharing-card/cover template preview for a sample title.
+- `aeo content og-preview create --input-json '{"sampleTitle":"…",…}'` — Render the sharing-card/cover template preview for a sample title.
 
 ## content journal — Publication review journal, queue and general approval
 
-- `aeo content journal [--queue]` — Publication review journal: what was reviewed, changed and approved, or (--queue) what waits for review.
-- `aeo content journal approve <contentId> --fingerprint <f>` — The review journal's general publication approval for an article (not the professional legal approval). Fingerprint from content legal. _(write)_
+- `aeo content journal list [--queue]` — Publication review journal: what was reviewed, changed and approved, or (--queue) what waits for review.
+- `aeo content journal approve <contentId> --fingerprint <f>` — The review journal's general publication approval for an article (not the professional legal approval). Fingerprint from `content legal get`. _(write)_
 
-## content writing — Writing inputs, web research scope, per-site review language and regulatory review, planning overview, models, documents
+## content setting — Writing inputs, web research scope, per-site review language and regulatory review, planning overview, models
 
-- `aeo content writing review-language --channel-id <id>` — The language reviewers read one blog destination's drafts in (the brand default unless that site overrides it).
-- `aeo content writing review-language set --channel-id <id> --language <locale>` — Override the review language for one blog destination (the brand default is brand settings set writing_review_language). _(write)_
-- `aeo content writing planning-overview [--channel-id <id>]` — The planning overview the agent panel shows: what the next articles are built from, for the brand or one site.
-- `aeo content writing regulatory --channel-id <id>` — One site's regulatory review setting (the brand default unless that site overrides it).
-- `aeo content writing regulatory set --channel-id <id> --input-json '{"vertical":"medical|cosmetics|legal","review":"off|annotate|annotate_fix","targetMarket":"KR","notes":"…"}'` — Override the regulatory review for one site. _(write)_
-- `aeo content writing inputs` — Which inputs writing uses (brand notes, strategy, sources, web search…) and their state.
-- `aeo content writing inputs set <node> --input-json '{...}'` — Turn one writing input on/off or change it, as the screen's switchboard. _(write)_
-- `aeo content writing web-search` — Web research scope for writing (allowed/blocked sources).
-- `aeo content writing web-search set --input-json '{...}'` — Save the web research scope. Read `content writing web-search` first. _(write)_
-- `aeo content writing models` — Which AI vendor writes each writing stage.
-- `aeo content writing documents` — The three writing documents (notes, strategy, policy) and their snapshot hash.
-- `aeo content writing documents save --input-json '{"action":"review|save","kind":"notes|strategy|policy","value":"…","snapshotHash":"…","reviewToken":"…"}'` — Review or save one writing document with the screen's stale-check. _(write)_
+- `aeo content setting review-language get --channel-id <id>` — The language reviewers read one blog destination's drafts in (the brand default unless that site overrides it).
+- `aeo content setting review-language update --channel-id <id> --language <locale>` — Override the review language for one blog destination (the brand default is `brand setting update writing_review_language`). _(write)_
+- `aeo content setting planning-overview get [--channel-id <id>]` — The planning overview the agent panel shows: what the next articles are built from, for the brand or one site.
+- `aeo content setting regulatory get --channel-id <id>` — One site's regulatory review setting (the brand default unless that site overrides it).
+- `aeo content setting regulatory update --channel-id <id> --input-json '{"vertical":"medical|cosmetics|legal","review":"off|annotate|annotate_fix","targetMarket":"KR","notes":"…"}'` — Override the regulatory review for one site. _(write)_
+- `aeo content setting input get` — Which inputs writing uses (brand notes, strategy, sources, web search…) and their state.
+- `aeo content setting input update <node> --input-json '{...}'` — Turn one writing input on/off or change it, as the screen's switchboard. _(write)_
+- `aeo content setting web-search get` — Web research scope for writing (allowed/blocked sources).
+- `aeo content setting web-search update --input-json '{...}'` — Save the web research scope. Read `content setting web-search get` first. _(write)_
+- `aeo content setting model list` — Which AI vendor writes each writing stage.
 
-## brand settings — Regulatory profile, measured targets, store link UTM, OG template
+## content source — Source library: channels, documents, suggestions, Drive
 
-- `aeo brand settings` — Brand screen settings brand update does not show: regulatory_profile, prompt_targets (measured region × languages), store_link_params, og_template, writing_review_language (the language reviewers read drafts in) and the curated brand visual assets.
-- `aeo brand settings set --input-json '{"regulatory_profile":{…}|"prompt_targets":[…]|"store_link_params":{…}|"og_template":{…}|"writing_review_language":"ko"}'` — Save one or more of those Brand screen settings. Only these keys are accepted; everything else stays with brand update. _(write)_
+- `aeo content source list` — The source library: registered channels (owned/other, on/off) the writer may draw from.
+- `aeo content source create --input <url-or-handle> [--owned true|false] [--scope <s>]` — Register a source channel (site, YouTube, Instagram…). _(write)_
+- `aeo content source update <sourceId> --owned true|false` — Mark a source as the brand's own channel or someone else's. _(write)_
+- `aeo content source usage update <sourceId> --enabled true|false` — Switch a source on or off for writing. _(write)_
+- `aeo content source delete <sourceId>` — Remove a source channel from the library. _(write)_
+- `aeo content source suggestion list` — Suggested source candidates and which are reserved.
+- `aeo content source document list [--channel-id <id>]` — Ingested source documents (articles, videos, Drive docs).
+- `aeo content source document get <documentId>` — One ingested source document.
+- `aeo content source article create --url <url> [--channel-id <sourceId>]` — Ingest one web article as a source document. _(execute)_
+- `aeo content source video create --video-id <id> [--channel-id <sourceId>]` — Ingest one video (transcript) as a source document. _(execute)_
+- `aeo content source video list <sourceId> [--continuation <token>]` — A source channel's videos with ingest state (the video picker).
+- `aeo content source collect <sourceId>` — Collect an Instagram source channel now. _(execute)_
+- `aeo content source convert <documentId> --input-json '{...}'` — Turn a source document into an article draft, as the screen's convert. _(execute)_
+- `aeo content source brief create <documentId> [--input-json '{"targetPromptId":"…","topicId":"…"}']` — Pull a writing brief out of a source document. _(execute)_
+- `aeo content source reserve <candidateId>` — Reserve a suggested source for the next article. _(write)_
+- `aeo content source unreserve <candidateId>` — Release a reserved source. _(write)_
+- `aeo content source reserve-item --input-json '{"channelRowId":"…","externalId":"…","url":"…","title":"…"}'` — Reserve a source item that has no candidate row yet. _(write)_
+- `aeo content source drive-folder create --folder-id <id>` — Register a Google Drive folder as a source channel. _(write)_
+- `aeo content source drive-document create --file-id <id> [--channel-id <sourceId>]` — Import one Google Drive document as a source document. _(execute)_
 
-## brand visual-assets — Curated brand visual assets
+## content reference — Reference analysis jobs and destination tone analysis
 
-- `aeo brand visual-assets set --input-json '[{"url":"…","kind":"…",…}]'` — Replace the curated brand visual assets (the crawled images the Brand screen lets you keep or drop). Read `brand settings` first. _(write)_
+- `aeo content reference job list --media <type>` — Reference analysis jobs for one media type (visual_asset, instagram_reels, …), as the reference panels list them.
+- `aeo content reference tone run --input-json '{"provider":"…","channelId":"…",…}'` — Run a destination's tone analysis, as its Tone tab. _(execute)_
+- `aeo content reference tone list [--provider <p>]` — Tone analysis jobs for this brand.
+- `aeo content reference tone get <jobId>` — One tone analysis job and its result.
+- `aeo content reference tone delete <jobId>` — Delete a tone analysis. _(write)_
 
-## brand locations — Brand locations and location check
+## brand setting — Regulatory profile, measured targets, store link UTM, OG template
 
-- `aeo brand locations` — Brand locations (stores/clinics) on the Brand screen.
-- `aeo brand locations add --input-json '{"name":"…","locality":"…","streetAddress":"…","telephone":"…","siteUrl":"https://…","gbpUrl":"https://…"}'` — Add a brand location. _(write)_
-- `aeo brand locations update <locationId> --input-json '{...}'` — Edit a brand location. _(write)_
-- `aeo brand locations delete <locationId>` — Delete a brand location. _(write)_
-- `aeo brand locations check` — Start the location visibility check (pilot brands, as on screen). _(execute)_
-- `aeo brand locations check poll <jobId>` — Poll a location check.
+- `aeo brand setting get` — Brand screen settings `brand update` does not show: regulatory_profile, prompt_targets (measured region × languages), store_link_params, og_template, writing_review_language (the language reviewers read drafts in) and the curated brand visual assets.
+- `aeo brand setting update --input-json '{"regulatory_profile":{…}|"prompt_targets":[…]|"store_link_params":{…}|"og_template":{…}|"writing_review_language":"ko"}'` — Save one or more of those Brand screen settings. Only these keys are accepted; everything else stays with `brand update`. _(write)_
 
-## sites create — Create the managed site
+## brand visual-asset — Curated brand visual assets
 
-- `aeo sites create` — Create the managed site for this brand (Sites screen). _(write)_
+- `aeo brand visual-asset update --input-json '[{"url":"…","kind":"…",…}]'` — Replace the curated brand visual assets (the crawled images the Brand screen lets you keep or drop). Read `brand setting get` first. _(write)_
 
-## sites remove — Remove the managed site
+## brand location — Brand locations and location check
 
-- `aeo sites remove` — Remove the managed site. Its pages stop being served; confirm first. _(write)_
+- `aeo brand location list` — Brand locations (stores/clinics) on the Brand screen.
+- `aeo brand location create --input-json '{"name":"…","locality":"…","streetAddress":"…","telephone":"…","siteUrl":"https://…","gbpUrl":"https://…"}'` — Add a brand location. _(write)_
+- `aeo brand location update <locationId> --input-json '{...}'` — Edit a brand location. _(write)_
+- `aeo brand location delete <locationId>` — Delete a brand location. _(write)_
+- `aeo brand location check run` — Start the location visibility check (pilot brands, as on screen). _(execute)_
+- `aeo brand location check poll <jobId>` — Poll a location check.
 
-## sites indexing — Managed site search indexing switch
+## brand family — Brand family discovery
 
-- `aeo sites indexing` — Whether search engines may index the managed site (open/hold).
-- `aeo sites indexing set --enabled true|false` — Open or hold search-engine indexing of the managed site. _(write)_
+- `aeo brand family discover` — Discover the brand family (parent, sibling, product brands) as brand setup does; save the result with `brand update --family-json`. _(execute)_
 
-## sites host — Managed site custom host
+## brand competitor — Tracked competitors, merges, blocklist, discovery
 
-- `aeo sites host` — The managed site's custom host binding and its DNS/verify state.
-- `aeo sites host preflight --host <host>` — Check whether a host can be bound (DNS, conflicts).
-- `aeo sites host connect-guide [--host <host>]` — Start here to connect the customer's own domain or subdomain to the managed site. Finds where the domain's DNS is hosted (nameservers → Gabia, Cafe24, Whois, Cloudflare, GoDaddy, Route 53 …), the exact record to add (CNAME, or A for a root) shaped for that provider's form, the provider's click path, the rules (add only, never edit existing records; done = public DNS), and the next commands (bind → add the record in the Desktop browser with approval → poll `sites host`). Without --host it proposes the bound host or pages.<domain>. Read-only.
-- `aeo sites host dns-guard --host <host>` — Run right after adding the record at the DNS provider: compares the zone's mail and site records (MX, TXT, apex/www/mail addresses, _dmarc) with the snapshot `sites host connect-guide` took, and lists anything besides the new record that changed. unchanged=false means stop and restore with the customer.
-- `aeo sites host bind --host <host> [--mode path]` — Bind a custom host to the managed site. _(write)_
-- `aeo sites host verify-path --article-path <path>` — Verify a path-mode host serves our articles at the given path.
-- `aeo sites host unbind` — Remove the managed site's custom host. _(write)_
+- `aeo brand competitor discovery get` — Brand setup's competitor discovery status and the competitors it found.
+- `aeo brand competitor discover` — Start or continue brand setup's competitor discovery; save the picks with `brand update --competitors-json`. _(execute)_
+- `aeo brand competitor list` — Tracked competitors as the comparison picker lists them.
+- `aeo brand competitor track --input-json '{"name":"…","domain":"example.com"}'` — Track a competitor for comparison (the comparison picker's add). _(write)_
+- `aeo brand competitor merge list` — Competitor merge groups (names merged into one brand), revision and rebuild job.
+- `aeo brand competitor merge create --input-json '{"checkId":"…","memberKeys":["a","b"],"representativeKey":"a","expectedRevision":N}'` — Merge competitor names into one brand, as the rankings card. _(write)_
+- `aeo brand competitor merge delete <mergeId> --expected-revision N` — Undo a competitor merge. _(write)_
+- `aeo brand competitor block list` — Excluded competitor names for this domain (brand_name_blocklist) and rebuild status.
+- `aeo brand competitor block create --input-json '{"displayName":"Doctors"}'` — Exclude a non-brand or unwanted competitor name from visibility rankings and future extraction. _(write)_
+- `aeo brand competitor block delete <nameKey>` — Restore an excluded competitor name back into rankings. _(write)_
 
-## sites locales — Managed site languages
+## brand product — Product catalog: edit, delete, or bulk import
 
-- `aeo sites locales set --locales ko,en,ja` — Set the managed site's languages. _(write)_
+- `aeo brand product update <productId> --input-json '{"title":"…","og_image_url":"…","price":"…"}'` — Override a product's scraped title, image or price. _(write)_
+- `aeo brand product delete <productId>` — Remove a product from the catalog. _(write)_
+- `aeo brand product bulk create --pdp-urls a,b` — Add up to 50 products by PDP URL at once. _(external)_
 
-## sites folders — Create/rename/delete/sync managed site folders
+## brand social-link — Brand social profile links
 
-- `aeo sites folders create --input-json '{"name":"…","path":"/guides"}'` — Create a managed site folder. _(write)_
-- `aeo sites folders update <folderId> --input-json '{"name":"…","path":"…"}'` — Rename or move a managed site folder. _(write)_
-- `aeo sites folders delete <folderId>` — Delete a managed site folder. _(write)_
-- `aeo sites folders sync` — Sync managed site folders with the destination. _(write)_
+- `aeo brand social-link list` — The brand's social profile links (sameAs URLs in structured data).
+- `aeo brand social-link update --links https://…,https://…` — Replace the brand's social profile links. _(write)_
 
-## sites primary — Primary destination
+## brand voice — Agent language and tone
 
-- `aeo sites primary <channelId>` — Make a destination the primary one. _(write)_
+- `aeo brand voice get` — How the agent speaks to this user: language and tone.
+- `aeo brand voice update --lang ko|en [--tone "…"]` — Change the agent's language and tone for this user (also re-languages existing agent rooms). _(write)_
 
-## sites settings — Destination writing rules and footer
+## brand entitlement — Brand entitlements and billing scope
 
-- `aeo sites settings set <channelId> --input-json '{"writing_rules":"…"|"footer":{…}}'` — Save a destination's writing rules or the footer under its articles (the detail tabs sites update does not carry). _(write)_
+- `aeo brand entitlement get` — What this brand may use: engines, features, who is billed.
 
-## sites html — Destination HTML capture
+## brand capacity — Account brand slot capacity
 
-- `aeo sites html <channelId> [--status-only true] [--version-id <id>]` — A destination's captured HTML (or its capture status).
-- `aeo sites html capture <channelId>` — Capture a destination's HTML now. _(execute)_
-- `aeo sites html apply <channelId> --input-json '{...}'` — Apply a captured HTML version to the destination. _(write)_
+- `aeo brand capacity get` — How many brands this account may add (used, limit, remaining).
+
+## site hosted — Create/remove managed site and set languages
+
+- `aeo site hosted create` — Create the managed site for this brand (Sites screen). _(write)_
+- `aeo site hosted delete` — Remove the managed site. Its pages stop being served; confirm first. _(write)_
+- `aeo site hosted locale update --locales ko,en,ja` — Set the managed site's languages. _(write)_
+
+## site host — Managed site custom host
+
+- `aeo site host get` — The managed site's custom host binding and its DNS/verify state.
+- `aeo site host preflight --host <host>` — Check whether a host can be bound (DNS, conflicts).
+- `aeo site host guide [--host <host>]` — Start here to connect the customer's own domain or subdomain to the managed site. Finds where the domain's DNS is hosted (nameservers -> Gabia, Cafe24, Whois, Cloudflare, GoDaddy, Route 53 …), the exact record to add (CNAME, or A for a root) shaped for that provider's form, the provider's click path, the rules (add only, never edit existing records; done = public DNS), and the next commands (bind -> add the record in the Desktop browser with approval -> poll `site host get`). Without --host it proposes the bound host or pages.<domain>. Read-only.
+- `aeo site host guard --host <host>` — Run right after adding the record at the DNS provider: compares the zone's mail and site records (MX, TXT, apex/www/mail addresses, _dmarc) with the snapshot `site host guide` took, and lists anything besides the new record that changed. unchanged=false means stop and restore with the customer.
+- `aeo site host bind --host <host> [--mode path]` — Bind a custom host to the managed site. _(write)_
+- `aeo site host verify --article-path <path>` — Verify a path-mode host serves our articles at the given path.
+- `aeo site host unbind` — Remove the managed site's custom host. _(write)_
+
+## site folder — Create/rename/delete/sync managed site folders
+
+- `aeo site folder create --input-json '{"name":"…","path":"/guides"}'` — Create a managed site folder. _(write)_
+- `aeo site folder update <folderId> --input-json '{"name":"…","path":"…"}'` — Rename or move a managed site folder. _(write)_
+- `aeo site folder delete <folderId>` — Delete a managed site folder. _(write)_
+- `aeo site folder sync` — Sync managed site folders with the destination. _(write)_
+
+## site primary — Primary destination
+
+- `aeo site primary update <channelId>` — Make a destination the primary one. _(write)_
+
+## site setting — Destination writing rules and footer
+
+- `aeo site setting update <channelId> --input-json '{"writing_rules":"…"|"footer":{…}}'` — Save a destination's writing rules or the footer under its articles (the detail tabs `site update` does not carry). _(write)_
+
+## site html — Destination HTML capture
+
+- `aeo site html get <channelId> [--status-only true] [--version-id <id>]` — A destination's captured HTML (or its capture status).
+- `aeo site html capture <channelId>` — Capture a destination's HTML now. _(execute)_
+- `aeo site html apply <channelId> --input-json '{...}'` — Apply a captured HTML version to the destination. _(write)_
+
+## site preview — Destination previews and thumbnails
+
+- `aeo site preview get <channelId>` — A destination's captured preview status.
+- `aeo site preview capture <channelId> [--source-url <url>]` — Capture a destination preview now. _(execute)_
+- `aeo site preview thumbnail list` — Preview thumbnails of every destination.
+
+## site click-preview — Managed site click map
+
+- `aeo site click-preview get --path </page> [--host <host>]` — Where visitors clicked on one managed-site page (the Sites visit view's click map).
+
+## site article — Articles served by the managed site
+
+- `aeo site article list [--query limit=…&cursor=…&q=…&counts=1]` — What the managed site actually serves, with folder counts.
+
+## site template — Managed site rendered example and raw template write
+
+- `aeo site template example get` — The managed site's rendered example page (inspect view).
+- `aeo site template source update --input-json '{"html":"…","expected_revision":N,"note":"…"}'` — Write the whole managed-site template (`site template update` patches parts). _(write)_
+
+## site request — Integration requests
+
+- `aeo site request create --input-json '{"channel_types":["…"],"other_channel":"…"}'` — Ask the Aeolo team to add an integration (the Pro+ request button). _(external)_
+- `aeo site request list` — Integration requests sent to the Aeolo team and their state.
+
+## site custom-site — Custom site verification tag, provision, verify and check
+
+- `aeo site custom-site tag get <channelId>` — The verification meta tag to paste into a custom site's <head>.
+- `aeo site custom-site check <channelId>` — Check whether a custom site serves our newest article.
+- `aeo site custom-site provision <channelId> --url <articleBaseUrl>` — Issue a custom site's feed URL and channel-bound key before Verify, so the meta tag and the server-only AEOLO_KEY ship in one deploy. Mint-once: a repeat call returns the prefix with no key. _(write)_
+- `aeo site custom-site verify <channelId> --url <articleBaseUrl>` — Verify a custom site's meta tag and connect it (the Sites screen Verify button). The first verify returns the channel-bound feed key once; set it as a server-only AEOLO_KEY. _(write)_
+
+## site feed-key — Custom site feed key read and rotate
+
+- `aeo site feed-key get <channelId>` — A verified custom site's feed key state (prefix, created) and its feed URL.
+- `aeo site feed-key rotate <channelId>` — Issue a new channel-bound feed key and revoke the old one. The site stops reading the feed until AEOLO_KEY is replaced. _(write)_
+
+## site wordpress — WordPress site info and categories
+
+- `aeo site wordpress site get <channelId>` — A WordPress site's languages, default edition and translation linking (live probe).
+- `aeo site wordpress category list <channelId>` — The WordPress site's categories, to pick a publish target.
+- `aeo site wordpress category update <channelId> --input-json '{"category_id":N|null,"category_name":"…"}'` — Set or clear the WordPress category. _(write)_
+
+## site shopify — Shopify blogs, status, detection and app setup
+
+- `aeo site shopify locale-blog get <channelId> --language <l>` — Whether a Shopify destination is ready to publish one language (blog, template).
+- `aeo site shopify locale-blog create <channelId> --language <l> --title "…"` — Create a Shopify blog for one language. _(external)_
+- `aeo site shopify locale-blog update <channelId> --language <l> --blog-id <id>` — Use an existing Shopify blog for one language. _(write)_
+- `aeo site shopify locale-blog template update <channelId> --language <l> --template-suffix <s>` — Set the Shopify template suffix for one language's blog. _(external)_
+- `aeo site shopify blog list <channelId>` — The Shopify shop's blogs, to pick a publish target.
+- `aeo site shopify status get <channelId>` — A Shopify destination's connection: connected, shop and target blog.
+- `aeo site shopify detect --url <url>` — The myshopify host behind a store URL.
+- `aeo site shopify access get <channelId> --shop-domain <shop>.myshopify.com` — State of a Shopify app-setup request and, once ready, the install link.
+- `aeo site shopify access request <channelId> --shop-domain <shop>.myshopify.com` — Ask the Aeolo team to set up the store-specific Shopify app (the connect modal's request step). _(external)_
+
+## site cafe24 — Cafe24 boards, language routes and store SEO
+
+- `aeo site cafe24 shop list <channelId>` — The Cafe24 mall's shops (languages) for routing and SEO.
+- `aeo site cafe24 board list <channelId> [--shop-no 1]` — The Cafe24 shop's boards, to pick a publish target.
+- `aeo site cafe24 board update <channelId> --input-json '{"board_no":N,"board_name":"…"}'` — Set the Cafe24 board, updating the default shop's language routes too. _(write)_
+- `aeo site cafe24 route update <channelId> --input-json '{"routes":[{"locale":"ko","language_code":"ko","shop_no":1,"board_no":N,"domain":"…"}],"link_sitemap":true}'` — Route each language to a Cafe24 shop board. _(external)_
+- `aeo site cafe24 seo get <channelId>` — The Cafe24 store's SEO settings (title, meta, robots, llms.txt, sitemap).
+- `aeo site cafe24 seo update <channelId> --input-json '{"shop_no":1,"settings":{…}}'` — Save the Cafe24 store's SEO settings (live store). _(external)_
+- `aeo site cafe24 seo restore <channelId> --shop-no N` — Restore the Cafe24 store's original SEO settings from the saved backup. _(external)_
+- `aeo site cafe24 seo sitemap link <channelId>` — Add our sitemap line to each Cafe24 shop's robots.txt. _(external)_
+
+## site detect — Detect platform/stack for a URL
+
+- `aeo site detect --url <url>` — What platform/stack a site runs (the add-site form's detection).
+
+## seo indexing — Managed site search indexing switch
+
+- `aeo seo indexing site get` — Whether search engines may index the managed site (open/hold).
+- `aeo seo indexing site update --enabled true|false` — Open or hold search-engine indexing of the managed site. _(write)_
 
 ## seo sitemap — Search Console sitemap status and submit
 
-- `aeo seo sitemap status [--channel-id <id>]` — Read Search Console connection and sitemap submission status for a site.
+- `aeo seo sitemap get [--channel-id <id>]` — Read Search Console connection and sitemap submission status for a site.
 - `aeo seo sitemap submit [--channel-id <id>]` — Submit the sitemap to Google Search Console for one site (sitemap ping only — does NOT perform per-URL manual Request Indexing). _(external)_
 
 ## seo indexnow — IndexNow key adoption and URL submission
 
-- `aeo seo indexnow key --key <key> [--channel-id <id>]` — Adopt the IndexNow key a site already serves (as the Indexing screen's key step). _(write)_
+- `aeo seo indexnow key update --key <key> [--channel-id <id>]` — Adopt the IndexNow key a site already serves (as the Indexing screen's key step). _(write)_
 - `aeo seo indexnow submit [--channel-id <id>]` — Send a site's article URLs to IndexNow now (Bing/Naver/Yandex only — Google ignores IndexNow; does NOT replace GSC manual URL indexing). _(external)_
 
 ## seo probe — Search engine setup site probe (robots, sitemap, llms, IndexNow key)
 
-- `aeo seo probe [--channel-id <id>] [--refresh true]` — Probe robots.txt, sitemap.xml, llms.txt, and self-served IndexNow key status for a site.
+- `aeo seo probe get [--channel-id <id>] [--refresh true]` — Probe robots.txt, sitemap.xml, llms.txt, and self-served IndexNow key status for a site.
 
 ## seo trend — Macro indexing trend and de-indexing health
 
-- `aeo seo trend [--channel-id <id>] [--days <days>]` — Macro indexing trend (daily channel snapshots) and de-indexing health evaluation.
+- `aeo seo trend get [--channel-id <id>] [--days <days>]` — Macro indexing trend (daily channel snapshots) and de-indexing health evaluation.
 
-## content sources — Source library: channels, documents, suggestions, Drive
+## seo status — Search Console connection and sitemap scope status
 
-- `aeo content sources list` — The source library: registered channels (owned/other, on/off) the writer may draw from.
-- `aeo content sources documents [--channel-id <id>]` — Ingested source documents (articles, videos, Drive docs).
-- `aeo content sources document <documentId>` — One ingested source document.
-- `aeo content sources suggestions` — Suggested source candidates and which are reserved.
-- `aeo content sources add --input <url-or-handle> [--owned true|false] [--scope <s>]` — Register a source channel (site, YouTube, Instagram…). _(write)_
-- `aeo content sources update <sourceId> --owned true|false` — Mark a source as the brand's own channel or someone else's. _(write)_
-- `aeo content sources usage <sourceId> --enabled true|false` — Switch a source on or off for writing. _(write)_
-- `aeo content sources delete <sourceId>` — Remove a source channel from the library. _(write)_
-- `aeo content sources article --url <url> [--channel-id <sourceId>]` — Ingest one web article as a source document. _(execute)_
-- `aeo content sources video --video-id <id> [--channel-id <sourceId>]` — Ingest one video (transcript) as a source document. _(execute)_
-- `aeo content sources convert <documentId> --input-json '{...}'` — Turn a source document into an article draft, as the screen's convert. _(execute)_
-- `aeo content sources reserve <candidateId>` — Reserve a suggested source for the next article. _(write)_
-- `aeo content sources unreserve <candidateId>` — Release a reserved source. _(write)_
-- `aeo content sources videos <sourceId> [--continuation <token>]` — A source channel's videos with ingest state (the video picker).
-- `aeo content sources collect <sourceId>` — Collect an Instagram source channel now. _(execute)_
-- `aeo content sources reserve-item --input-json '{"channelRowId":"…","externalId":"…","url":"…","title":"…"}'` — Reserve a source item that has no candidate row yet. _(write)_
-- `aeo content sources brief <documentId> [--input-json '{"targetPromptId":"…","topicId":"…"}']` — Pull a writing brief out of a source document. _(execute)_
-- `aeo content sources drive-folder --folder-id <id>` — Register a Google Drive folder as a source channel. _(write)_
-- `aeo content sources drive-document --file-id <id> [--channel-id <sourceId>]` — Import one Google Drive document as a source document. _(execute)_
+- `aeo seo status get [--query channelId=…&statuses=0]` — The Indexing screen's scope status: connection, sitemap linked in robots, on-read sitemap reconcile.
 
-## pages all — Every page across destinations
+## seo audit — Past site-audit runs list
 
-- `aeo pages all` — Every page across destinations (the Pages screen's all-channels list).
+- `aeo seo audit list [--limit 10] [--channel-id <id>]` — Past site-audit runs, optionally for one site (the audit tab's history).
 
-## pages revisions — Page revisions
+## page revision — Page revisions and restore
 
-- `aeo pages revisions <pageId> [--channel-id <id>]` — A page's stored revisions.
+- `aeo page revision list <pageId> [--channel-id <id>]` — A page's stored revisions.
+- `aeo page revision restore <pageId> <revision> [--channel-id <id>] --input-json '{"expectedRevision":N}'` — Restore a page to a stored revision. _(write)_
 
-## pages revision — Restore a page revision
+## page unpublish — Unpublish a page from its destination
 
-- `aeo pages revision restore <pageId> <revision> [--channel-id <id>] --input-json '{"expectedRevision":N}'` — Restore a page to a stored revision. _(write)_
+- `aeo page unpublish <pageId> --channel-id <id>` — Take a published page off its destination and reset it to approved (managed sites only; the live URL starts returning the origin's response). _(external)_
 
-## pages unpublish — Unpublish a page from its destination
+## page published — Non-article published pages list
 
-- `aeo pages unpublish <pageId> --channel-id <id>` — Take a published page off its destination and reset it to approved (managed sites only; the live URL starts returning the origin's response). _(external)_
+- `aeo page published list` — Non-article pages Aeolo published (traffic attribution list).
 
-## traffic home — Home traffic card
+## agent share — Shared conversation links
 
-- `aeo traffic home [--growth true]` — The Home traffic card: AI-referral sessions and, with --growth, the growth comparison the card shows.
+- `aeo agent share list [--thread-id <id>]` — List public share links created for agent conversations in this domain (with share URLs and PDF download links).
+- `aeo agent share create <threadId> [--title <text>] [--locale ko|en] [--expires-days 7|30|90] [--include-discover true|false]` — Publish a conversation (and attached Discover research evidence) as a frozen public HTML link with on-demand PDF download. Confirm before sharing. _(external)_
+- `aeo agent share delete <shareId>` — Revoke a shared conversation link immediately so future visits return 404. _(write)_
 
-## domain setup — Brand setup steps
+## agent card — Agent context card
 
-- `aeo domain setup publish-skip` — Skip the publish step of brand setup (connect a destination later). _(write)_
+- `aeo agent card get` — The agent context card: this week's published and awaiting-approval counts, connected sources and their health, and the inbox.
 
-## domain onboarding-check — Free comped first visibility check
+## prompt deleted — Deleted and untracked prompts
 
-- `aeo domain onboarding-check` — Check the status of this brand's free one-time comped onboarding visibility check.
-- `aeo domain onboarding-check start --input-json '{"requestId":"<uuid>","promptIds":["<30 prompt uuids>"]}'` — Start the brand's free one-time comped first visibility check for 30 prompts (uses the comp token, never paid credits). _(write)_
+- `aeo prompt deleted list [--q text] [--offset N]` — Deleted and untracked prompts (the restore list).
 
-## domain onboarding-channel — Brand setup destination
+## prompt restore — Restore a prompt
 
-- `aeo domain onboarding-channel` — The brand-setup destination choice and its connection state.
-- `aeo domain onboarding-channel set --input-json '{"choice":{…},"revision":"…"|null}'` — Save the brand-setup destination choice (send the revision you read). _(write)_
-- `aeo domain onboarding-channel complete` — Finish the brand-setup destination step. _(write)_
-- `aeo domain onboarding-channel retry` — Retry connecting the brand-setup destination. _(execute)_
+- `aeo prompt restore <promptId>` — Restore a deleted or untracked prompt. _(write)_
 
-## brand family — Brand family discovery
+## prompt research — Prompt research context
 
-- `aeo brand family discover` — Discover the brand family (parent, sibling, product brands) as brand setup does; save the result with brand update --family-json. _(execute)_
+- `aeo prompt research get <promptId>` — A prompt's topic and market context for its region and language.
 
-## brand competitors — Competitor discovery
+## prompt coverage — Tracked-prompt quota
 
-- `aeo brand competitors` — Brand setup's competitor discovery status and the competitors it found.
-- `aeo brand competitors discover` — Start or continue brand setup's competitor discovery; save the picks with brand update --competitors-json. _(execute)_
+- `aeo prompt coverage get` — Tracked-prompt quota (used/limit) and which prompts count toward measurement.
 
-## sites preview — Destination previews
+## prompt experiment — Prompt experiments
 
-- `aeo sites preview <channelId>` — A destination's captured preview status.
-- `aeo sites preview capture <channelId> [--source-url <url>]` — Capture a destination preview now. _(execute)_
-- `aeo sites preview thumbnails` — Preview thumbnails of every destination.
+- `aeo prompt experiment list [<jobId>] [--prompt-id <id>]` — Prompt experiment runs and their results (when experiments are on for this brand).
 
-## sites tone — Destination tone analysis
+## prompt candidate — Candidate prompts and tracked quota management
 
-- `aeo sites tone run --input-json '{"provider":"…","channelId":"…",…}'` — Run a destination's tone analysis, as its Tone tab. _(execute)_
-- `aeo sites tone jobs [--provider <p>]` — Tone analysis jobs for this brand.
-- `aeo sites tone job <jobId>` — One tone analysis job and its result.
-- `aeo sites tone delete <jobId>` — Delete a tone analysis. _(write)_
+- `aeo prompt candidate list` — Candidate prompts: not measured weekly, no tracked-prompt slot, runnable individually. Includes the tracked quota. Same data and rules as the dashboard screen.
+- `aeo prompt candidate create --input-json <json>` — Add candidate prompts: {"prompts":[{"prompt":"...","language?":"ko","regions?":["KR"]}]}. Existing text comes back in `skipped`. Write each as a sentence a person would type, one concern per prompt. _(write)_
+- `aeo prompt candidate promote --input-json <json>` — Move candidates into the weekly measured set: {"ids":["<promptId>"]}. Fails whole with TRACKED_PROMPT_LIMIT when the plan limit would be exceeded. Show the count and confirm first. _(write)_
+- `aeo prompt candidate demote --input-json <json>` — Archive measured prompts back to candidates instead of deleting them: {"ids":["<promptId>"]}. They leave the weekly run and free their slot; past results stay; `prompt candidate promote` brings them back. _(write)_
 
-## sites shopify — Shopify blogs, status, detection and app setup
+## prompt batch — Delete several prompts at once
 
-- `aeo sites shopify locale-blog <channelId> --language <l>` — Whether a Shopify destination is ready to publish one language (blog, template).
-- `aeo sites shopify locale-blog create <channelId> --language <l> --title "…"` — Create a Shopify blog for one language. _(external)_
-- `aeo sites shopify locale-blog set <channelId> --language <l> --blog-id <id>` — Use an existing Shopify blog for one language. _(write)_
-- `aeo sites shopify locale-blog template <channelId> --language <l> --template-suffix <s>` — Set the Shopify template suffix for one language's blog. _(external)_
-- `aeo sites shopify blogs <channelId>` — The Shopify shop's blogs, to pick a publish target.
-- `aeo sites shopify detect --url <url>` — The myshopify host behind a store URL.
-- `aeo sites shopify status <channelId>` — A Shopify destination's connection: connected, shop and target blog.
-- `aeo sites shopify access <channelId> --shop-domain <shop>.myshopify.com` — State of a Shopify app-setup request and, once ready, the install link.
-- `aeo sites shopify access request <channelId> --shop-domain <shop>.myshopify.com` — Ask the Aeolo team to set up the store-specific Shopify app (the connect modal's request step). _(external)_
+- `aeo prompt batch delete --ids a,b,c` — Delete several prompts at once. _(write)_
 
-## sites click-preview — Managed site click map
+## visibility source — Cited sources with filters
 
-- `aeo sites click-preview --path </page> [--host <host>]` — Where visitors clicked on one managed-site page (the Sites visit view's click map).
+- `aeo visibility source list [--check-id <id>] [--engines chatgpt,gemini] [--locales KR,US] [--langs ko,en]` — Cited sources with the Sources lens filters (engine, market, language) for any check.
 
-## content topic-preview — Composer next topic
+## visibility competitor — Comparison picker brands
 
-- `aeo content topic-preview --language <l> --channel-id <id>` — The topic the composer would write next for one language and destination.
+- `aeo visibility competitor list --check-id <id>` — The brands a check can be compared against (the comparison picker); their ids feed `visibility matrix get --competitor-ids`.
 
-## content family — Article language family
+## visibility matrix — Head-to-head matrices
 
-- `aeo content family <id>` — An article's language family: the original and every edition with status (the edition switcher).
-
-## content schema — Article structured data
-
-- `aeo content schema <id>` — The structured data (JSON-LD) the article ships with.
-
-## content images — Images linked to an article
-
-- `aeo content images <id> [--limit 40]` — Images linked to an article (the thumbnail picker).
-
-## content pull-wordpress — Pull the live WordPress post back
-
-- `aeo content pull-wordpress <id>` — Copy the live WordPress post back into the article (the fix when a redeploy refuses with REMOTE_MODIFIED). _(write)_
-
-## content unpublish-pangolingo — Unpublish from Pango Lingo
-
-- `aeo content unpublish-pangolingo <id>` — Withdraw an article and its editions from a Pango Lingo newsroom (the dashboard route; content unpublish now also reaches Pango Lingo through it). _(external)_
-
-## seo audit — Site audit history and full run reads
-
-- `aeo seo audit history [--limit 10] [--channel-id <id>]` — Past site-audit runs, optionally for one site (the audit tab's history).
-- `aeo seo audit show <auditId>` — One past site-audit run in full.
-- `aeo seo audit latest [--channel-id <id>]` — The latest audit for one site, as the audit tab.
-
-## reports layouts — Saved report layout presets
-
-- `aeo reports layouts` — Saved report layout presets for the selected brand. Element order and widths only; data follows the selected report period.
-
-## reports layout-create — Create a report layout preset
-
-- `aeo reports layout-create --input-json <json>` — Save a report layout preset (a report template): {name,spec:{version:2,blocks:[{id,type:"section",section,width:"full"|"half"}],only?:true,period?:"latest"|"this_month"|"last_month"|"last_7"|"last_30"|"last_90"}}. only=true shows just the listed sections; period opens the template on that relative period. Requires editor access. _(write)_
-
-## reports layout-update — Update a report layout preset
-
-- `aeo reports layout-update <layoutId> --input-json <json>` — Update a report layout preset. Read reports layouts first; send name, spec, and expectedUpdatedAt from the stored preset. Conflicting edits are rejected. _(write)_
-
-## reports check — Stored report for one check
-
-- `aeo reports check <checkId>` — The stored report for one visibility check (reads the stored copy; does not generate).
-
-## reports opportunities — Visibility × Search Console opportunities
-
-- `aeo reports opportunities [--limit 20]` — Opportunities that cross AI visibility with Search Console (the traffic report's gap-first list).
-
-## reports discover — Discover AI-search research sessions and shareable HTML/PDF reports
-
-- `aeo reports discover` — List Discover AI-search research sessions for this domain with credit budget state and shareable HTML/PDF report links.
-- `aeo reports discover show <sessionId> [--section summary|prompts|competitors|citations|demand|audits|raw_sample]` — Read one Discover research session's stored findings, scores, demand data, URL audits, and shareable report links.
-
-## agent shares — Shared conversation links
-
-- `aeo agent shares [--thread-id <id>]` — List public share links created for agent conversations in this domain (with share URLs and PDF download links).
-
-## agent share — Publish a conversation share link
-
-- `aeo agent share <threadId> [--title <text>] [--locale ko|en] [--expires-days 7|30|90] [--include-discover true|false]` — Publish a conversation (and attached Discover research evidence) as a frozen public HTML link with on-demand PDF download. Confirm before sharing. _(external)_
-
-## agent unshare — Revoke a shared conversation link
-
-- `aeo agent unshare <shareId>` — Revoke a shared conversation link immediately so future visits return 404. _(write)_
-
-## prompts deleted — Deleted and untracked prompts
-
-- `aeo prompts deleted [--q text] [--offset N]` — Deleted and untracked prompts (the restore list).
-
-## prompts restore — Restore a prompt
-
-- `aeo prompts restore <promptId>` — Restore a deleted or untracked prompt. _(write)_
-
-## prompts research — Prompt research context
-
-- `aeo prompts research <promptId>` — A prompt's topic and market context for its region and language.
-
-## prompts coverage — Tracked-prompt quota
-
-- `aeo prompts coverage` — Tracked-prompt quota (used/limit) and which prompts count toward measurement.
-
-## prompts experiments — Prompt experiments
-
-- `aeo prompts experiments [<jobId>] [--prompt-id <id>]` — Prompt experiment runs and their results (when experiments are on for this brand).
-
-## prompts candidates — Candidate prompts and tracked quota
-
-- `aeo prompts candidates` — Candidate prompts: not measured weekly, no tracked-prompt slot, runnable individually. Includes the tracked quota. Same data and rules as the dashboard screen.
-
-## prompts candidate-add — Add candidate prompts
-
-- `aeo prompts candidate-add --input-json <json>` — Add candidate prompts: {"prompts":[{"prompt":"...","language?":"ko","regions?":["KR"]}]}. Existing text comes back in `skipped`. Write each as a sentence a person would type, one concern per prompt. _(write)_
-
-## prompts candidate-promote — Promote candidates to tracked set
-
-- `aeo prompts candidate-promote --input-json <json>` — Move candidates into the weekly measured set: {"ids":["<promptId>"]}. Fails whole with TRACKED_PROMPT_LIMIT when the plan limit would be exceeded. Show the count and confirm first. _(write)_
-
-## prompts candidate-demote — Demote tracked prompts to candidates
-
-- `aeo prompts candidate-demote --input-json <json>` — 보관: move measured prompts back to candidates instead of deleting them: {"ids":["<promptId>"]}. They leave the weekly run and free their slot; past results stay; candidate-promote brings them back. _(write)_
-
-## traffic ai-impressions — Collect or disconnect Google AI impressions
-
-- `aeo traffic ai-impressions check` — Ask for Google AI impressions to be collected now (the report is traffic ai-overview). _(execute)_
-- `aeo traffic ai-impressions disconnect` — Stop collecting Google AI impressions. _(write)_
-
-## content reference — Reference analysis jobs
-
-- `aeo content reference jobs --media <type>` — Reference analysis jobs for one media type (visual_asset, instagram_reels, …), as the reference panels list them.
-
-## brand products — Product catalog: sync, bulk import, edit, or delete
-
-- `aeo brand products update <productId> --input-json '{"title":"…","og_image_url":"…","price":"…"}'` — Override a product's scraped title, image or price. _(write)_
-- `aeo brand products delete <productId>` — Remove a product from the catalog. _(write)_
-- `aeo brand products catalog [--query fresh=1]` — The full product catalog with sync status.
-- `aeo brand products bulk --pdp-urls a,b` — Add up to 50 products by PDP URL at once. _(external)_
-
-## sites request — Request an integration
-
-- `aeo sites request --input-json '{"channel_types":["…"],"other_channel":"…"}'` — Ask the Aeolo team to add an integration (the Pro+ request button). _(external)_
-
-## sites expansion — Channel recommendations from cited sources
-
-- `aeo sites expansion --input-json '{"citedSources":[{"domain":"…","citations":N}],"language":"ko"}'` — Recommend more channels from the sources AI cites (the citation moments panel). _(execute)_
-
-## sites social-profile — Connected social profile
-
-- `aeo sites social-profile <channelId>` — The connected social account's profile.
-
-## sites custom-site — Custom site verification tag, verify and check
-
-- `aeo sites custom-site tag <channelId>` — The verification meta tag to paste into a custom site's <head>.
-- `aeo sites custom-site check <channelId>` — Check whether a custom site serves our newest article.
-- `aeo sites custom-site provision <channelId> --url <articleBaseUrl>` — Issue a custom site's feed URL and channel-bound key before Verify, so the meta tag and the server-only AEOLO_KEY ship in one deploy. Mint-once: a repeat call returns the prefix with no key. _(write)_
-- `aeo sites custom-site verify <channelId> --url <articleBaseUrl>` — Verify a custom site's meta tag and connect it (the Sites screen Verify button). The first verify returns the channel-bound feed key once; set it as a server-only AEOLO_KEY. _(write)_
-
-## sites feed-key — Custom site feed key read and rotate
-
-- `aeo sites feed-key <channelId>` — A verified custom site's feed key state (prefix, created) and its feed URL.
-- `aeo sites feed-key rotate <channelId>` — Issue a new channel-bound feed key and revoke the old one. The site stops reading the feed until AEOLO_KEY is replaced. _(write)_
-
-## sites wordpress — WordPress site info and categories
-
-- `aeo sites wordpress site <channelId>` — A WordPress site's languages, default edition and translation linking (live probe).
-- `aeo sites wordpress categories <channelId>` — The WordPress site's categories, to pick a publish target.
-- `aeo sites wordpress category set <channelId> --input-json '{"category_id":N|null,"category_name":"…"}'` — Set or clear the WordPress category. _(write)_
-
-## sites cafe24 — Cafe24 boards, language routes and store SEO
-
-- `aeo sites cafe24 boards <channelId> [--shop-no 1]` — The Cafe24 shop's boards, to pick a publish target.
-- `aeo sites cafe24 routes set <channelId> --input-json '{"routes":[{"locale":"ko","language_code":"ko","shop_no":1,"board_no":N,"domain":"…"}],"link_sitemap":true}'` — Route each language to a Cafe24 shop board. _(external)_
-- `aeo sites cafe24 seo <channelId>` — The Cafe24 store's SEO settings (title, meta, robots, llms.txt, sitemap).
-- `aeo sites cafe24 seo set <channelId> --input-json '{"shop_no":1,"settings":{…}}'` — Save the Cafe24 store's SEO settings (live store). _(external)_
-- `aeo sites cafe24 seo restore <channelId> --shop-no N` — Restore the Cafe24 store's original SEO settings from the saved backup. _(external)_
-- `aeo sites cafe24 seo link-sitemap <channelId>` — Add our sitemap line to each Cafe24 shop's robots.txt. _(external)_
-- `aeo sites cafe24 shops <channelId>` — The Cafe24 mall's shops (languages) for routing and SEO.
-- `aeo sites cafe24 board set <channelId> --input-json '{"board_no":N,"board_name":"…"}'` — Set the Cafe24 board, updating the default shop's language routes too. _(write)_
-
-## brand social-links — Brand social profile links
-
-- `aeo brand social-links` — The brand's social profile links (sameAs URLs in structured data).
-- `aeo brand social-links set --links https://…,https://…` — Replace the brand's social profile links. _(write)_
-
-## sites requests — Integration requests
-
-- `aeo sites requests` — Integration requests sent to the Aeolo team and their state.
-
-## visibility sources — Cited sources with filters
-
-- `aeo visibility sources [--check-id <id>] [--engines chatgpt,gemini] [--locales KR,US] [--langs ko,en]` — Cited sources with the Sources lens filters (engine, market, language) for any check.
-
-## visibility competitor-options — Comparison picker brands
-
-- `aeo visibility competitor-options --check-id <id>` — The brands a check can be compared against (the comparison picker); their ids feed visibility matrices --competitor-ids.
-
-## visibility matrices — Head-to-head matrices
-
-- `aeo visibility matrices <checkId> --competitor-ids a,b [--compare-to <checkId>] [--engines …] [--locales …] [--langs …]` — Head-to-head engine/market/topic matrices for chosen competitors on any check, with run-over-run deltas against --compare-to.
-
-## sites detect — Detect platform/stack for a URL
-
-- `aeo sites detect --url <url>` — What platform/stack a site runs (the add-site form's detection).
-
-## sites all — Destinations as listed on Sites screen
-
-- `aeo sites all` — Destinations exactly as the Sites screen lists them (all columns; managed sites only where enabled).
+- `aeo visibility matrix get <checkId> --competitor-ids a,b [--compare-to <checkId>] [--engines …] [--locales …] [--langs …]` — Head-to-head engine/market/topic matrices for chosen competitors on any check, with run-over-run deltas against --compare-to.
 
 ## visibility quote — Credit quote before visibility check
 
-- `aeo visibility quote [--engines chatgpt,gemini]` — The free credit quote before a visibility check: prompts, engines, credits.
+- `aeo visibility quote get [--engines chatgpt,gemini]` — The free credit quote before a visibility check: prompts, engines, credits.
 
 ## visibility active-job — Running visibility check status
 
-- `aeo visibility active-job` — The running visibility check, if any: phase, progress, estimate.
+- `aeo visibility active-job get` — The running visibility check, if any: phase, progress, estimate.
 
 ## visibility export — Export raw AI answers CSV
 
@@ -550,175 +478,63 @@ Each command below reads or changes one dashboard screen through the same route 
 
 ## visibility change — Comparable change between two checks
 
-- `aeo visibility change <checkId> [--query compareTo=…&brands=a,b&engines=…&locales=…&langs=…]` — Comparable change between two checks with the screen's brand/engine/market/language filters. Any other screen parameter goes in --query 'a=1&b=2'.
+- `aeo visibility change get <checkId> [--query compareTo=…&brands=a,b&engines=…&locales=…&langs=…]` — Comparable change between two checks with the screen's brand/engine/market/language filters. Any other screen parameter goes in --query 'a=1&b=2'.
 
 ## visibility dashboard — AI search dashboard payload
 
-- `aeo visibility dashboard [--query view=summary|prompts|report&month=YYYY-MM&timeZone=…]` — The AI search dashboard payload in any of its views and periods. Any other screen parameter goes in --query 'a=1&b=2'.
-
-## visibility checks — Check history payload
-
-- `aeo visibility checks [--query limit=10&includeResults=true&view=report|fanout&rows=packed]` — Check history as the screen loads it. Any other screen parameter goes in --query 'a=1&b=2'.
-
-## visibility latest — Latest check pointer and running job
-
-- `aeo visibility latest [--query view=summary&fresh=1]` — The latest check the screen shows (active pointer) and any running job.
+- `aeo visibility dashboard get [--query view=summary|prompts|report&month=YYYY-MM&timeZone=…]` — The AI search dashboard payload in any of its views and periods. Any other screen parameter goes in --query 'a=1&b=2'.
 
 ## visibility experiment — Prompt experiment or targeted visibility check
 
-- `aeo visibility experiment --input-json '{"promptIds":[…],"engines":[…],"mode":"experiment","requestId":"uuid","repeat":N}'` — Run a prompt experiment or targeted check with every option the screen sends. Credit-metered. _(execute)_
+- `aeo visibility experiment run --input-json '{"promptIds":[…],"engines":[…],"mode":"experiment","requestId":"uuid","repeat":N}'` — Run a prompt experiment or targeted check with every option the screen sends. Credit-metered. _(execute)_
 
-## traffic ga-events — GA4 event catalog
+## traffic home — Home traffic card
 
-- `aeo traffic ga-events --query propertyId=…&startDate=…&endDate=…[&siteHost=…]` — The GA4 event catalog (every event name and count) the event picker shows.
+- `aeo traffic home get [--growth true]` — The Home traffic card: AI-referral sessions and, with --growth, the growth comparison the card shows.
 
-## traffic conversion-events — GA4 conversion events setting
+## traffic ai-impression — Collect or disconnect Google AI impressions
 
-- `aeo traffic conversion-events --query propertyId=…` — Which GA4 events count as conversions on the traffic flow. Empty = the property's own key events.
-- `aeo traffic conversion-events set --input-json '{"propertyId":"123","eventNames":["consult_submit"]}'` — Replace the conversion events for one GA4 property (up to 10; [] = back to GA4 key events). Read `traffic ga-events` for valid names first. _(write)_
+- `aeo traffic ai-impression check` — Ask for Google AI impressions to be collected now (the report is `traffic ai-overview get`). _(execute)_
+- `aeo traffic ai-impression disconnect` — Stop collecting Google AI impressions. _(write)_
 
-## traffic follow-up-events — GA4 follow-up events setting
+## traffic ga-event — GA4 event catalog and single-event report
 
-- `aeo traffic follow-up-events --query propertyId=…` — Which GA4 events the traffic flow shows after each landing page. Empty = scroll and user_engagement.
-- `aeo traffic follow-up-events set --input-json '{"propertyId":"123","eventNames":["form_submit","scroll"]}'` — Replace the follow-up column events for one GA4 property (up to 10; [] = scroll and user_engagement). _(write)_
+- `aeo traffic ga-event list --query propertyId=…&startDate=…&endDate=…[&siteHost=…]` — The GA4 event catalog (every event name and count) the event picker shows.
+- `aeo traffic ga-event get --query propertyId=…&startDate=…&endDate=…&eventName=…&scope=all|aeolo_campaign|article_context` — One GA4 event's report with the screen's scope.
 
-## traffic ga-event — Single GA4 event report
+## traffic conversion-event — GA4 conversion events setting
 
-- `aeo traffic ga-event --query propertyId=…&startDate=…&endDate=…&eventName=…&scope=all|aeolo_campaign|article_context` — One GA4 event's report with the screen's scope.
+- `aeo traffic conversion-event list --query propertyId=…` — Which GA4 events count as conversions on the traffic flow. Empty = the property's own key events.
+- `aeo traffic conversion-event update --input-json '{"propertyId":"123","eventNames":["consult_submit"]}'` — Replace the conversion events for one GA4 property (up to 10; [] = back to GA4 key events). Read `traffic ga-event list` for valid names first. _(write)_
+
+## traffic follow-up-event — GA4 follow-up events setting
+
+- `aeo traffic follow-up-event list --query propertyId=…` — Which GA4 events the traffic flow shows after each landing page. Empty = scroll and user_engagement.
+- `aeo traffic follow-up-event update --input-json '{"propertyId":"123","eventNames":["form_submit","scroll"]}'` — Replace the follow-up column events for one GA4 property (up to 10; [] = scroll and user_engagement). _(write)_
 
 ## traffic ga-overview — Live GA4 overview
 
-- `aeo traffic ga-overview --query propertyId=…&startDate=…&endDate=…` — Live GA4 overview: totals, sources, top landing pages, over time.
+- `aeo traffic ga-overview get --query propertyId=…&startDate=…&endDate=…` — Live GA4 overview: totals, sources, top landing pages, over time.
 
 ## traffic report — Full traffic report (GA4 + GSC)
 
-- `aeo traffic report --query startDate=YYYY-MM-DD&endDate=YYYY-MM-DD[&view=ai-growth]` — The full traffic report the Traffic screen builds (GA4 + Search Console).
+- `aeo traffic report get --query startDate=YYYY-MM-DD&endDate=YYYY-MM-DD[&view=ai-growth]` — The full traffic report the Traffic screen builds (GA4 + Search Console).
 
 ## traffic page-ga — GA4 stats for one page URL
 
-- `aeo traffic page-ga --query propertyId=…&pageUrl=…&startDate=…&endDate=…` — GA4 stats for any page URL and dates.
+- `aeo traffic page-ga get --query propertyId=…&pageUrl=…&startDate=…&endDate=…` — GA4 stats for any page URL and dates.
 
 ## traffic page-gsc — GSC stats for one page URL
 
-- `aeo traffic page-gsc --query siteUrl=…&pageUrl=…&startDate=…&endDate=…` — Search Console stats for any page URL and dates.
+- `aeo traffic page-gsc get --query siteUrl=…&pageUrl=…&startDate=…&endDate=…` — Search Console stats for any page URL and dates.
 
 ## traffic history — Managed site traffic history
 
-- `aeo traffic history [--query days=30&sourceId=…]` — Managed-site traffic history for a source.
+- `aeo traffic history list [--query days=30&sourceId=…]` — Managed-site traffic history for a source.
 
-## sites google — Per-site Google GA4/GSC selection and options
+## image link — Link a gallery image to an article
 
-- `aeo sites google channel <channelId>` — Google connection and bindings for one site (inherited or its own).
-- `aeo sites google properties-for <channelId>` — GA4 properties selectable for one site.
-- `aeo sites google sites-for <channelId>` — Search Console sites selectable for one site.
-
-## seo status — Search Console connection and sitemap scope status
-
-- `aeo seo status [--query channelId=…&statuses=0]` — The Indexing screen's scope status: connection, sitemap linked in robots, on-read sitemap reconcile.
-
-## sites articles — Articles served by the managed site
-
-- `aeo sites articles [--query limit=…&cursor=…&q=…&counts=1]` — What the managed site actually serves, with folder counts.
-
-## sites template — Managed site rendered example and raw template write
-
-- `aeo sites template example` — The managed site's rendered example page (inspect view).
-- `aeo sites template write --input-json '{"html":"…","expected_revision":N,"note":"…"}'` — Write the whole managed-site template (site template edit patches parts). _(write)_
-
-## pages published — Non-article published pages list
-
-- `aeo pages published` — Non-article pages Aeolo published (traffic attribution list).
-
-## content search — Articles list with screen filters and paging
-
-- `aeo content search [--query status=…&article_type=…&search=…&date_from=…&date_to=…&deploy_target=…&group=family&sort_by=…&limit=…&offset=…]` — The Articles list with every filter, sort and page the screen uses. Any other screen parameter goes in --query 'a=1&b=2'.
-
-## content detail — Full article row with source documents
-
-- `aeo content detail <id>` — The whole article row as the editor loads it, with its source documents.
-
-## content performance — Article performance panel (citations, traffic, GSC)
-
-- `aeo content performance <id> [--days 30]` — An article's performance panel: citations, traffic, Search Console, reading.
-
-## content patch — Edit article with full editor payload
-
-- `aeo content patch <id> --input-json '{"patches":[{"find":"…","replace":"…"}],"content_format":"markdown|html","expected_updated_at":"…","apply_to_locale_family":true,"schema_types":[…],"cta":{…},"thumbnail_crop":{…}}'` — Edit an article with every field the editor saves. _(write)_
-
-## content begin-edit — Open review revision of approved article
-
-- `aeo content begin-edit <id> --expected-updated-at ISO` — Open a review revision of an approved article without touching the live version. _(write)_
-
-## content draft — Create blank draft
-
-- `aeo content draft [--title …] [--article-type …] [--language …]` — Create a blank draft (the New article button). _(write)_
-
-## content approve-deploy — Approve and deploy article in one step
-
-- `aeo content approve-deploy <id>` — Approve and deploy an article in one step, as the Articles screen. _(external)_
-
-## content publish-at — Publish to a destination or mark external URL
-
-- `aeo content publish-at <id> --input-json '{"channel_id":"…"|"target":"hosted"|"published_url":"…","platform":"…"}'` — Publish to a destination, or mark the article published at an external URL. _(external)_
-
-## images link — Link a gallery image to an article
-
-- `aeo images link --input-json '{"outputId":"…","targetType":"blog_article","targetId":"…","role":"selected_thumbnail"}'` — Link a gallery image to an article in a role (thumbnail candidate, selected, related). _(write)_
-
-## images gallery — Browse media gallery with screen filters
-
-- `aeo images gallery browse [--query media=visual_asset&limit=60&offset=…&createdAfter=…&createdBefore=…]` — The gallery with the screen's paging and date filters.
-
-## content publish — Cover-only push, batch deploy, or Shopify deploy
-
-- `aeo content publish thumbnail <contentId> --platform shopify|wordpress` — Push only the cover image to the live post (body and title untouched). _(external)_
-- `aeo content publish batch --platform shopify|wordpress|cafe24 --input-json '{"channel_id":"…","content_ids":[…]}'` — Deploy several articles to one destination at once. _(external)_
-- `aeo content publish shopify <contentId> --channel-id <id>` — Deploy to Shopify as the screen (also hosted-published articles). _(external)_
-
-## images style — Save full visual style settings
-
-- `aeo images style save --input-json '{…coverTitleRequired, coverTitleRenderer, coverAspectRatio, coverLogoOverlay, coverTemplate, moodReferenceJobId, savedLooks…}'` — Save the visual style with every field the screen edits. _(write)_
-
-## prompts delete-many — Delete several prompts at once
-
-- `aeo prompts delete-many --ids a,b,c` — Delete several prompts at once. _(write)_
-
-## sites connection — Add a destination with screen stack detection
-
-- `aeo sites connection create --input-json '{"url":"…","type":"…","label":"…","detected_stack":{…}}'` — Add a destination as the Sites screen (reuses an unserved row, stamps the stack, auto-verifies custom sites). _(write)_
-
-## domain entitlements — Brand entitlements and billing scope
-
-- `aeo domain entitlements` — What this brand may use: engines, features, who is billed.
-
-## domain capacity — Account domain slot capacity
-
-- `aeo domain capacity` — How many brands this account may add (used, limit, remaining).
-
-## domain create — Create a brand without starting a crawl
-
-- `aeo domain create --host <host> [--name …]` — Create a brand without starting a crawl (the Settings add-brand form). _(write)_
-
-## domain claim — Claim an onboarding draft
-
-- `aeo domain claim <draftId> --input-json '{"preview":{…}}'` — Claim an onboarding draft with the edited preview. _(write)_
-
-## account me — Signed-in user profile
-
-- `aeo account me` — The signed-in user: id, role, avatar, created.
-
-## content posts — Edit a social post
-
-- `aeo content posts update <postId> --input-json '{"title":"…","body":"…","status":"…","target":"…","postType":"…"}'` — Edit a social post as its detail panel saves it. _(write)_
-
-## agent card — Agent context card
-
-- `aeo agent card` — The agent context card: this week's published and awaiting-approval counts, connected sources and their health, and the inbox.
-
-## agent voice — Agent language and tone
-
-- `aeo agent voice` — How the agent speaks to this user: language and tone.
-- `aeo agent voice set --lang ko|en [--tone "…"]` — Change the agent's language and tone for this user (also re-languages existing agent rooms). _(write)_
+- `aeo image link --input-json '{"outputId":"…","targetType":"blog_article","targetId":"…","role":"selected_thumbnail"}'` — Link a gallery image to an article in a role (thumbnail candidate, selected, related). _(write)_
 
 ## Not reachable on purpose
 
@@ -726,7 +542,7 @@ Each command below reads or changes one dashboard screen through the same route 
 - Settings › Account delete, Settings › Domains delete: Irreversible account/brand deletion stays a person's click.
 - Settings › Billing checkout, customer portal, store billing sync: Purchases and payment-method changes are never made by the agent.
 - Settings › Account dashboard language: Client-only preference of the viewer's browser.
-- Article professional legal approval (legal-publication-review approvals): Approval by a qualified reviewer must be that person's own act; content approve states it does not grant it.
-- Onboarding › 30-question review and confirm (topics/onboarding-questions draft, revise, confirm): A person reviews the 30 questions on screen, and confirming spends the brand's one free first visibility check, which cannot be retried. The CLI runs the content topics/prompts path instead (docs/decisions/onboarding-questions-stay-on-web.md).
-- Gallery file upload: Needs the file bytes from the viewer's device; the agent pins an image by URL with images set-thumbnail instead.
+- Article professional legal approval (legal-publication-review approvals): Approval by a qualified reviewer must be that person's own act; `content approve` states it does not grant it.
+- Onboarding › 30-question review and confirm (topics/onboarding-questions draft, revise, confirm): A person reviews the 30 questions on screen, and confirming spends the brand's one free first visibility check, which cannot be retried. The CLI runs the `content topic` / `prompt` path instead (docs/decisions/onboarding-questions-stay-on-web.md).
+- Gallery file upload: Needs the file bytes from the viewer's device; the agent pins an image by URL with `image thumbnail update` instead.
 - Leads (/leads): Agency sales-lead prospecting workspace is a separate agency workflow and intentionally excluded from the standard aeo CLI surface.

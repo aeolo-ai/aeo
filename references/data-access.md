@@ -8,14 +8,14 @@ These are available to all aeo users without configuration:
 
 | Source | Command | What to look for |
 |--------|---------|-----------------|
-| Brand Context | `aeo agent context` | Value proposition, key features, competitors |
+| Brand Context | `aeo brand get` | Value proposition, key features, competitors |
 | Published Content | `aeo content list --status=published` | Existing articles (avoid overlap, find cross-link targets) |
-| Visibility Data | `aeo visibility insights` | Prompts won and lost, Share of Voice, competitors |
-| Next topic | `aeo content topics next` | One article angle ranked by citation gap, with the evidence behind it (free, read-only, deterministic) |
+| Visibility Data | `aeo visibility get` | Prompts won and lost, Share of Voice, competitors |
+| Next topic | `aeo content topic next` | One article angle ranked by citation gap, with the evidence behind it (free, read-only, deterministic) |
 
 ## Custom sources (per-domain)
 
-Run `aeo content data-sources` to see this domain's Source Guide.
+Run `aeo brand data-source get` to see this domain's Source Guide.
 
 If no custom sources are configured, ask the user during onboarding or before the first article:
 "Where does your team keep product data, test results, and customer feedback?
@@ -24,13 +24,13 @@ If no custom sources are configured, ask the user during onboarding or before th
 Turn their answer into a Source Guide patch.
 
 - Interactive CLI/operator flow: after explicit approval, apply it with
-  `aeo content data-sources update --data-sources "..."`
+  `aeo brand data-source update --data-sources "..."`
 - Background writing job or chat flow: do not write product memory directly.
   Return the `domains.data_sources` patch for review.
 
 ## Reference policy — how evidence gets rendered
 
-`aeo content reference-policy` shows whether this brand publishes with outbound
+`aeo brand reference-policy get` shows whether this brand publishes with outbound
 citation links.
 
 | Policy | Body renders evidence as | Import validator |
@@ -49,14 +49,14 @@ link out (a clinic, a law firm, anyone publishing as the sole authority) must be
 moved to `first_party` explicitly; leaving it on the default keeps the links.
 
 After explicit approval (CUD Rule), apply with
-`aeo content reference-policy update --policy first_party`.
+`aeo brand reference-policy update --policy first_party`.
 
 Flipping the policy affects **articles written from then on**. Already-published
 bodies keep their links — the strip runs at import time only.
 
 ## Terminology glossary — the brand's approved name per market
 
-`aeo brand glossary` shows the renderings this brand requires in each locale.
+`aeo brand glossary get` shows the renderings this brand requires in each locale.
 
 A locale edition is not a script conversion. 써마지 is `热玛吉` in the mainland
 and `鳳凰電波` in Taiwan — different **names**, not different characters, so no
@@ -122,9 +122,9 @@ the full term list, not a delta.
 
 When researching for an article:
 
-1. **Read custom sources** — `aeo content data-sources` → follow each pointer
+1. **Read custom sources** — `aeo brand data-source get` → follow each pointer
 2. **Read available source material** — use already imported documents or material supplied by the user; legacy SA Drive folder access is retired.
-3. **Check brand context** — `aeo agent context` for claims and positioning
+3. **Check brand context** — `aeo brand get` for claims and positioning
 4. **Ask the user** — if 1st-party material is insufficient for the topic
 5. **External research** — web search, authority sources, competitor sites
 

@@ -14,11 +14,11 @@ func TestPageInputFilePreservesHTMLAndRevision(t *testing.T) {
 	if err := os.WriteFile(path, []byte(payload), 0600); err != nil {
 		t.Fatal(err)
 	}
-	got, err := pageInputArgs([]string{"pages", "update", "page-id", "--input-file", path, "--channel-id", "channel"})
-	if err != nil || !reflect.DeepEqual(got, []string{"pages", "update", "page-id", "--input-json", payload, "--channel-id", "channel"}) {
+	got, err := pageInputArgs([]string{"page", "update", "page-id", "--input-file", path, "--channel-id", "channel"})
+	if err != nil || !reflect.DeepEqual(got, []string{"page", "update", "page-id", "--input-json", payload, "--channel-id", "channel"}) {
 		t.Fatalf("%v %v", got, err)
 	}
-	if _, err = pageInputArgs([]string{"pages", "create", "--input-file", path, "--input-json", "{}"}); err == nil {
+	if _, err = pageInputArgs([]string{"page", "create", "--input-file", path, "--input-json", "{}"}); err == nil {
 		t.Fatal("ambiguous input accepted")
 	}
 }
@@ -29,11 +29,11 @@ func TestPagesPublishPreservesReviewedRevision(t *testing.T) {
 	if err := os.WriteFile(path, []byte(payload), 0600); err != nil {
 		t.Fatal(err)
 	}
-	got, err := pageInputArgs([]string{"pages", "publish", "page-id", "--input-file", path, "--channel-id", "channel"})
-	if err != nil || !reflect.DeepEqual(got, []string{"pages", "publish", "page-id", "--input-json", payload, "--channel-id", "channel"}) {
+	got, err := pageInputArgs([]string{"page", "publish", "page-id", "--input-file", path, "--channel-id", "channel"})
+	if err != nil || !reflect.DeepEqual(got, []string{"page", "publish", "page-id", "--input-json", payload, "--channel-id", "channel"}) {
 		t.Fatalf("%v %v", got, err)
 	}
-	for _, command := range []string{"publication <id>", "publish <id>", "WordPress", "Shopify", "managed proxy", "expectedRevision"} {
+	for _, command := range []string{"publication get <id>", "publish <id>", "WordPress", "Shopify", "managed proxy", "expectedRevision"} {
 		if !strings.Contains(pagesUsage, command) {
 			t.Errorf("help must describe %s", command)
 		}

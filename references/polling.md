@@ -13,7 +13,7 @@ Trigger returns a `jobId`; you must poll a status command to get results.
 | Site audit | `aeo seo audit run` | 3–8 min |
 | Content generation | `aeo content generate` | 2–8 min |
 | Reference analysis | `aeo content reference analyze` | 2–6 min |
-| ~~Video generation~~ | **RETIRED 2026-07-27** — `aeo video generate` is sunset (HTTP 410). `aeo images poll <jobId>` reads visual generation jobs by ID. `aeo content reference video` is synchronous and returns no job. | — |
+| ~~Video generation~~ | **RETIRED 2026-07-27** — `aeo video generate` is sunset (HTTP 410). `aeo image poll <jobId>` reads visual generation jobs by ID. Reference analysis uses `aeo content reference analyze` and `aeo content reference style get`. | — |
 
 ---
 
@@ -28,7 +28,7 @@ aeo visibility run
 
 **Step 2 — Poll in the background**
 
-Poll `aeo visibility poll {jobId}`, `aeo seo audit poll {jobId}`, `aeo content reference poll {jobId}`, or `aeo content jobs` every 60 seconds using your runtime's timer or scheduling mechanism. Stop polling on completion or error.
+Poll `aeo visibility poll {jobId}`, `aeo seo audit poll {jobId}`, `aeo content reference poll {jobId}`, or `aeo content job list` every 60 seconds using your runtime's timer or scheduling mechanism. Stop polling on completion or error.
 
 **Step 3 — Confirm to user**
 
@@ -46,7 +46,7 @@ You can keep working — I'll report back when it's done.
 a channel. The run costs 3 credits per started 10 pages (10 pages = 3, 11–20 = 6, 50 = 15);
 a report read and polling do not launch a new run.
 Poll the returned job ID with `aeo seo audit poll <jobId>` until terminal status, then
-read `aeo seo audit`. That report selects the domain's latest saved run: compare
+read `aeo seo audit get`. That report selects the domain's latest saved run: compare
 its run ID, channel, measurement URLs and timestamps with the job you requested.
 
 The current total is the rounded equal-weight average of Lighthouse SEO,

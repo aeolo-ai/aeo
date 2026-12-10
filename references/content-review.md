@@ -4,12 +4,12 @@ Review an existing article using the approved reader request, channel rules and 
 
 ## Run an independent server review (staff only)
 
-`aeo content review <id>` reads the review workspace; it does not start a reviewer.
+`aeo content review get <id>` reads the review workspace; it does not start a reviewer.
 To review an existing saved article without generating, rewriting or publishing it:
 
 ```bash
-aeo content review-run <id> --key <uuid> --domain <domain-id>
-aeo content review-result <id> --job <job-id> --domain <domain-id>
+aeo content review run <id> --key <uuid> --domain <domain-id>
+aeo content review result get <id> --job <job-id> --domain <domain-id>
 ```
 
 Choose one UUID key per intended review. Reuse that exact key after a timeout or uncertain response; do not submit a new key to retry the same request. Execution returns `jobId` and queue state. Pass the returned `jobId` as `--job` to read that exact run; omit it to read the latest run. Inspect `latestReviewJob.editorialQuality` for that run, not an earlier article verdict. Result reads return `latestReviewJob`, the article's current `contentHash`, and the saved `editorialQuality`. A pending/failed job, missing result, or verdict whose `contentHash` differs from the current article is not a current passing review. Job completion alone is not a pass.
@@ -21,12 +21,12 @@ These commands require staff identity and domain editing access; execution also 
 After the user authorizes approval of the saved article, use the same version-bound approval journal as the dashboard:
 
 ```bash
-aeo content approval <id> --domain <domain-id>
+aeo content approval get <id> --domain <domain-id>
 aeo content approve <id> --fingerprint <fingerprint-from-approval> --confirm --domain <domain-id>
 aeo content deploy <id> --domain <domain-id>
 ```
 
-`approval` is read-only and returns `fingerprint`, `approved`, actor/time `approvalEvents`, `approvalRequired`, `changesRequested`, and `blockingReason`. The publication fingerprint is 32 hex characters from the server; do not use the independent review's 64-character `contentHash` or manufacture a fingerprint.
+`approval get` is read-only and returns `fingerprint`, `approved`, actor/time `approvalEvents`, `approvalRequired`, `changesRequested`, and `blockingReason`. The publication fingerprint is 32 hex characters from the server; do not use the independent review's 64-character `contentHash` or manufacture a fingerprint.
 
 `approve` requires domain editing rights, a write-capable token and explicit user authorization. It records the current version and authenticated approver, moves a draft/review article to `approved` through the existing photo/revision/family checks, and independently reads the result. It never publishes. `CONTENT_CHANGED` requires rereading and reviewing the current article; never silently approve a new fingerprint. `APPROVAL_RECORDED_STATUS_PENDING` means the receipt was saved but a later status step failed: read `approval`, resolve the reported blocker and retry the same reviewed version. Repeated approval uses the existing receipt identity; published articles stay published.
 
@@ -36,11 +36,11 @@ Unlike independent review execution, publication approval is available to author
 
 Check the saved title, metadata and every body paragraph, list item, table and caption. Compare the answer with the requested question and conditions. Do not review only quotations and numbers. Track unexamined units and missing inputs internally; missing evidence must not become a clean result.
 
-## /aeo content review <id> — Review workflow
+## /aeo content review get <id> — Review workflow
 
 ### Flow
 
-1. Read the actual saved article with `aeo content get <id>` and brand context with `aeo agent context`. Load the approved channel instructions, corrections and allowed sources through the available reference tools. A context summary or source listing is not the full source. Prefer the exact source text delivered during writing when it is available; identify any later evidence separately.
+1. Read the actual saved article with `aeo content get <id>` and brand context with `aeo brand get`. Load the approved channel instructions, corrections and allowed sources through the available reference tools. A context summary or source listing is not the full source. Prefer the exact source text delivered during writing when it is available; identify any later evidence separately.
 2. Apply the factual and request checks below. If required source material is inaccessible, report what is missing and which conclusions remain unverified. Do not silently substitute a smaller evidence packet.
 3. Return concise findings using the report below. Suggest targeted edits; review itself does not authorize editing, deleting, overwriting or publishing. Apply only changes already authorized by the user.
 

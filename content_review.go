@@ -16,12 +16,46 @@ var contentApprovalFingerprint = regexp.MustCompile(`^[0-9a-f]{32}$`)
 func normalizeContentApprovalArgs(args []string) []string {
 	var command, domainFlags []string
 	i := 0
-	for i < len(args) && len(command) < 2 {
-		if (len(command) == 0 && args[i] == "content") ||
-			(len(command) == 1 && (args[i] == "approval" || args[i] == "approve")) {
-			command = append(command, args[i])
-			i++
-			continue
+	matched := false
+	for i < len(args) && !matched {
+		switch len(command) {
+		case 0:
+			if args[i] == "content" {
+				command = append(command, args[i])
+				i++
+				continue
+			}
+		case 1:
+			if args[i] == "approve" {
+				command = append(command, args[i])
+				i++
+				matched = true
+				continue
+			}
+			if args[i] == "approval" || args[i] == "review" {
+				command = append(command, args[i])
+				i++
+				continue
+			}
+		case 2:
+			if (command[1] == "approval" && args[i] == "get") || (command[1] == "review" && args[i] == "run") {
+				command = append(command, args[i])
+				i++
+				matched = true
+				continue
+			}
+			if command[1] == "review" && args[i] == "result" {
+				command = append(command, args[i])
+				i++
+				continue
+			}
+		case 3:
+			if command[1] == "review" && command[2] == "result" && args[i] == "get" {
+				command = append(command, args[i])
+				i++
+				matched = true
+				continue
+			}
 		}
 		name, _, inline := strings.Cut(args[i], "=")
 		if name != "--domain" && name != "-d" {
@@ -34,10 +68,29 @@ func normalizeContentApprovalArgs(args []string) []string {
 			i++
 		}
 	}
-	if len(command) != 2 || len(domainFlags) == 0 {
+	if !matched || len(domainFlags) == 0 {
 		return args
 	}
 	return append(append(command, domainFlags...), args[i:]...)
+}
+
+func contentReviewAction(args []string) (string, int, bool) {
+	if len(args) < 2 || args[0] != "content" {
+		return "", 0, false
+	}
+	if args[1] == "approve" {
+		return "approve", 2, true
+	}
+	if len(args) >= 3 && args[1] == "approval" && args[2] == "get" {
+		return "approval", 3, true
+	}
+	if len(args) >= 3 && args[1] == "review" && args[2] == "run" {
+		return "review-run", 3, true
+	}
+	if len(args) >= 4 && args[1] == "review" && args[2] == "result" && args[3] == "get" {
+		return "review-result", 4, true
+	}
+	return "", 0, false
 }
 
 // Review and publication approval use the existing command proxy. Validate the
@@ -101,7 +154,7 @@ func validateContentReviewArgs(action string, args []string) error {
 	}
 	if action == "approve" {
 		if !seen["--fingerprint"] {
-			return fmt.Errorf("--fingerprint is required (read it with content approval <id>)")
+			return fmt.Errorf("--fingerprint is required (read it with content approval get <id>)")
 		}
 		if !seen["--confirm"] {
 			return fmt.Errorf("--confirm is required (bare flag; approves this version without publishing)")
@@ -111,11 +164,16 @@ func validateContentReviewArgs(action string, args []string) error {
 }
 
 func runContentReviewCommand(args []string, domainID string) {
-	if err := validateContentReviewArgs(args[1], args[2:]); err != nil {
+	action, restIdx, ok := contentReviewAction(args)
+	if !ok {
+		proxyCommand(args, domainID)
+		return
+	}
+	if err := validateContentReviewArgs(action, args[restIdx:]); err != nil {
 		fmt.Fprintln(os.Stderr, "Error:", err)
 		os.Exit(1)
 	}
-	if args[1] == "approve" {
+	if action == "approve" {
 		args = canonicalContentApproveArgs(args)
 	}
 	proxyCommand(args, domainID)

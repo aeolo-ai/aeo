@@ -32,11 +32,11 @@ func TestTopicDemandDispatchPreservesBudgetAndScope(t *testing.T) {
 	original := os.Args
 	defer func() { os.Args = original }()
 	for _, args := range [][]string{
-		{"content", "topics", "demand", "--domain", "saalgu"},
-		{"content", "topics", "demand", "run", "--max-credits", "1", "--domain", "saalgu"},
-		{"content", "topics", "demand", "run", "--max-credits=0", "--domain", "saalgu"},
-		{"content", "topics", "demand", "run", "--max-credits=100", "--domain", "saalgu"},
-		{"content", "topics", "demand", "poll", "job-123", "--domain", "saalgu"},
+		{"content", "topic", "demand", "get", "--domain", "saalgu"},
+		{"content", "topic", "demand", "run", "--max-credits", "1", "--domain", "saalgu"},
+		{"content", "topic", "demand", "run", "--max-credits=0", "--domain", "saalgu"},
+		{"content", "topic", "demand", "run", "--max-credits=100", "--domain", "saalgu"},
+		{"content", "topic", "demand", "poll", "job-123", "--domain", "saalgu"},
 	} {
 		os.Args = append([]string{"aeo"}, args...)
 		main()
@@ -54,7 +54,7 @@ func TestTopicDemandRejectsUnsafeArgsBeforeRequest(t *testing.T) {
 		if err := json.Unmarshal([]byte(raw), &args); err != nil {
 			panic(err)
 		}
-		os.Args = append([]string{"aeo", "content", "topics", "demand"}, args...)
+		os.Args = append([]string{"aeo", "content", "topic", "demand"}, args...)
 		main()
 		return
 	}

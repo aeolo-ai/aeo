@@ -7,12 +7,12 @@ import (
 	"regexp"
 )
 
-// agent ask | approve | result: talk to the Aeolo agent from the terminal.
+// agent ask | approve | result get: talk to the Aeolo agent from the terminal.
 //
-// The server owns these (COMMAND_REGISTRY agent.ask/approve/result, cliOnly):
-// the same turn engine as MCP aeo_ask, with its plan gate (Starter and up),
+// The server owns these (COMMAND_REGISTRY agent.ask/approve/result.get, cliOnly):
+// the same turn engine as MCP aeo_agent_ask, with its plan gate (Starter and up),
 // monthly budget and threads. The CLI only adds one thing: a turn that is
-// still working after one request is followed with `agent result` until it
+// still working after one request is followed with `agent result get` until it
 // finishes, so one command prints one finished answer. --no-follow returns
 // the turnId at once.
 
@@ -45,7 +45,7 @@ func agentArgv(args []string) ([]string, bool) {
 
 // followAgentTurn keeps reading a working turn through exec until it finishes,
 // fails, or the loop bound is reached (then the last reply, with its turnId,
-// is returned so the user can run `aeo agent result` later).
+// is returned so the user can run `aeo agent result get` later).
 func followAgentTurn(out string, exec func([]string) (string, error), onWait func()) (string, error) {
 	for i := 0; i < agentFollowMax; i++ {
 		turnID := agentWorkingTurnID(out)
@@ -55,7 +55,7 @@ func followAgentTurn(out string, exec func([]string) (string, error), onWait fun
 		if onWait != nil {
 			onWait()
 		}
-		next, err := exec([]string{"agent", "result", turnID})
+		next, err := exec([]string{"agent", "result", "get", turnID})
 		if err != nil {
 			return out, err
 		}

@@ -9,24 +9,24 @@ When creating content (via `/aeo content generate` or `/aeo content import`), al
 - Which prompts/keywords is it targeting?
 - What stage of the customer journey does it serve?
 
-The rationale is stored in `content_history.rationale` and helps prioritize content in the pipeline. Discover gaps through conversation (`aeo visibility insights`, `aeo seo audit`) and let the rationale emerge naturally from the analysis.
+The rationale is stored in `content_history.rationale` and helps prioritize content in the pipeline. Discover gaps through conversation (`aeo visibility get`, `aeo seo audit get`) and let the rationale emerge naturally from the analysis.
 
 ---
 
-> The full `aeo content` verb set is `list | feed | get <id> | review <id> | review-run <id> --key <uuid> | review-result <id> | approval <id> | approve <id> --fingerprint <hash> --confirm | import | generate | jobs | update <id> | slug <id> <new-slug> | thumbnail <id> | preview <id> | deploy <id> | redeploy <id> | unpublish <id> | editions <id> | delete <id> | jobs cancel <jobId>`. This file covers list/feed/get/update/slug/preview/deploy/redeploy plus the short entries below; `content generate`/`content jobs`/`content import` live in [content-create.md](content-create.md) and `content review` in [content-review.md](content-review.md).
+> The full `aeo content` verb set is `list | feed get | get <id> | review get <id> | review run <id> --key <uuid> | review result get <id> | approval get <id> | approve <id> --fingerprint <hash> --confirm | import | generate | job list | update <id> | slug update <id> <new-slug> | preview <id> | deploy <id> | redeploy <id> | unpublish <id> | edition create <id> | delete <id> | job delete <jobId>`. This file covers list/feed/get/update/slug/preview/deploy/redeploy plus the short entries below; `content generate`/`content job list`/`content import` live in [content-create.md](content-create.md) and `content review get` in [content-review.md](content-review.md).
 >
 > Short entries (all writes; confirm first):
-> - `content slug <id> <new-slug>`: changes a live URL (see below). Show old and new address first.
-> - `content thumbnail <id> --url <image_url>`: pins an external thumbnail after validating image size.
+> - `content slug update <id> <new-slug>`: changes a live URL (see below). Show old and new address first.
+> - `image thumbnail update <id> --url <image_url>`: pins an external thumbnail after validating image size.
 > - `content unpublish <id>`: removes a deployed article from its platform (auto-detected; `--target` to force) and resets it to draft. Live-site write.
-> - `content editions <id> --language <locale>`: writes one locale edition (production credits). Pass any family member; the canonical is resolved. Refused when that edition exists or is being written.
+> - `content edition create <id> --language <locale>`: writes one locale edition (production credits). Pass any family member; the canonical is resolved. Refused when that edition exists or is being written.
 > - `content delete <id>`: soft-delete (restorable). Deployed copies stay live, so `unpublish` first when the user wants them gone.
-> - `content jobs cancel <jobId>`: deletes a finished writing job and its events. Refused while pending/running.
+> - `content job delete <jobId>`: deletes a finished writing job and its events. Refused while pending/running.
 
 ## /aeo content list — List content items
 
 ```bash
-aeo content [--status=draft|review|published] [--limit=N] [--offset=N]
+aeo content list [--status=draft|review|published] [--limit=N] [--offset=N]
 ```
 
 Optional filters:
@@ -38,10 +38,10 @@ Response: `text/markdown` — table with `id`, title, status, type, words, keywo
 
 ---
 
-## /aeo content feed — Content Feed for your own site
+## /aeo content feed get — Content Feed for your own site
 
 ```bash
-aeo content feed
+aeo content feed get
 ```
 
 Returns your published articles as a delivery contract you can render on the customer's **own domain** (Tier A — the GEO-correct owned-media path). Response: `text/markdown` with:
@@ -97,7 +97,7 @@ aeo content update <id> --meta-description="Updated description" --keywords="seo
 aeo content update <id> --thumbnail-url https://example.com/og.png
 aeo content update <id> --clear-thumbnail
 
-# Destination: where the NEXT publish goes (ids from `aeo sites list`)
+# Destination: where the NEXT publish goes (ids from `aeo site list`)
 aeo content update <id> --target-channel <channelId>
 aeo content update <id> --target-channel hosted --folder /guide   # managed site + folder
 ```
@@ -116,7 +116,7 @@ All flags are optional — send only what you want to change.
 | thumbnail | `--thumbnail-url` | url | Pin an external thumbnail directly |
 | thumbnail | `--clear-thumbnail` | flag | Drop the existing thumbnail |
 | `target_channel_id` | `--target-channel` | channel id \| `hosted` | Re-address the next publish. Refused once the article is published / generating / deployed (`DESTINATION_LOCKED`, 409). Unpublished locale editions follow the canonical. An approved article addressed to a channel with an active content schedule ships on the next dispatcher sweep |
-| `hosted_folder_id` / path | `--folder-id` / `--folder` | id / `/path` | Managed-site folder for that destination (see `aeo sites folders list`); omitted keeps the current folder when valid, else the channel default |
+| `hosted_folder_id` / path | `--folder-id` / `--folder` | id / `/path` | Managed-site folder for that destination (see `aeo site folder list`); omitted keeps the current folder when valid, else the channel default |
 
 ### Body editing workflow
 
@@ -200,7 +200,7 @@ How the destination is decided: a named `channel_id` decides it from that channe
 
 Both apply to **every** target, and both refuse before anything is written.
 
-1. **Approved status** — Shopify requires status exactly `approved`; the other targets accept `approved` or `published`. Otherwise: "Only approved articles can be deployed." Run `aeo content approval <id>` to read the current fingerprint and blockers. After the user approves that exact version, run `aeo content approve <id> --fingerprint <fingerprint> --confirm` using the returned fingerprint. This records dashboard publication approval and applies the normal approved-state gates; it does not publish. Read approval back before retrying deploy.
+1. **Approved status** — Shopify requires status exactly `approved`; the other targets accept `approved` or `published`. Otherwise: "Only approved articles can be deployed." Run `aeo content approval get <id>` to read the current fingerprint and blockers. After the user approves that exact version, run `aeo content approve <id> --fingerprint <fingerprint> --confirm` using the returned fingerprint. This records dashboard publication approval and applies the normal approved-state gates; it does not publish. Read approval back before retrying deploy.
 2. **SERP metadata** — the title must be non-empty. A title over 60 chars or a long meta description is advice, not a block. A meta description written through the CLI/connector is capped at 320 chars (`content update`/`content import` reject longer); missing metadata is permitted. Around 160 chars is only a display advisory. Blocking failures return `INVALID_TITLE_LENGTH` / `INVALID_META_DESCRIPTION`. Fix with `aeo content update <id> --title "…"` / `--meta-description "…"`, then retry deploy.
 
 Response: `{ "success": true, "data": { "shopifyArticleId": "...", "blogId": "...", "url": "..." } }`

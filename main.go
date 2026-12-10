@@ -19,7 +19,7 @@ import (
 	"time"
 )
 
-var version = "2.3.53"
+var version = "2.4.0"
 
 // ── Config ──────────────────────────────────────────────────────────────────
 
@@ -775,31 +775,30 @@ func buildPromptsGenerateBody(args []string, domainID string) ([]byte, error) {
 const usage = `aeo — manage your brand visibility from the terminal
 
 USAGE:
-  aeo <command> <verb> [options]
+  aeo <command> [subcommand] <verb> [options]
 
 COMMANDS:
-  domain        list | add <url> | setup | rescan | entitlements | capacity | switch <id>
-  brand         update | aliases | products | glossary | settings | locations | competitors
-  agent         context | ask <message> | approve <approval> | result <turnId> | voice | share
-  visibility    insights | summary | history | compare | fanout | source | run | poll <jobId>
-  prompts       list | results <id> | add | update <id> | delete <id> | generate | segments
-  traffic       summary | search-console | pages | article <id> | events | attribution | indexing
-  sites         list | add | update <id> | delete <id> | connect <id> | host | template | google
-  seo           audit | audit run | audit poll <jobId> | indexing <id> | probe | sitemap
-  content       list | get <id> | review <id> | review-run <id> --key UUID | review-result <id> [--job UUID] | approval <id> | approve <id> --fingerprint <hash> --confirm | generate | jobs | update <id> | import | preview <id> | deploy <id> | redeploy <id> | strategy | topics | sources | posts
-  pages         list | get <id> | create | update <id> | publish <id> | builds | comments
-  images        gallery | upload | generate | swap | poll <jobId> | style | link
-  automation    schedules | schedules set | calendar
-  reports       monthly | check <checkId> | opportunities | share | snapshot | pdf | delivery | discover
-  team          show | members | invite | invitations | role <userId> | rename
-  account       whoami | subscription | ledger | plans | me | feedback <message>
+  brand         list | switch <id> | get | create | update | rescan | setup get | strategy get|update | data-source get|update | glossary | product | location | competitor
+  agent         ask <message> | approve <approval> | result get <turnId> | card get | voice | share
+  visibility    get | run | poll <jobId> | summary get | history list | compare get | fanout list | source list|get
+  prompt        list | result get <id> | create | update <id> | delete <id> | generate | segment list
+  traffic       summary get | search-console get | page list | article get <id> | detail get | journey get | google get|update
+  site          list | create | update <id> | delete <id> | connect <id> | disconnect <id> | host get|bind | template get|update | folder list
+  seo           audit get|run|poll <jobId> | indexing list|update <id> | probe get | sitemap get|submit | trend get
+  content       list | get <id> | review get|run|result get <id> | approval get <id> | approve <id> --fingerprint <hash> --confirm | generate | job | import | update <id> | preview <id> | deploy <id> | redeploy <id> | topic | source | reference
+  page          list | get <id> | create | update <id> | publish <id> | build | research | comment
+  image         gallery list|delete | upload | generate | swap | poll <jobId> | thumbnail update | link
+  automation    schedule list|update | calendar get
+  report        monthly get | check get <checkId> | opportunity list | share create | snapshot create | pdf create | delivery get|update | layout | discover
+  team          get | rename | member list|invite|role|delete | invitation list|accept|decline
+  account       get | subscription get | ledger list | plan list | chat-usage get | feedback create <message>
   diag          report --command <cmd>
-  screens       [<noun>] List screen-backed commands
+  screen        list [<noun>] List dashboard-screen commands
   auth          login | status | logout
   update        Self-update the aeo CLI
 
 OPTIONS:
-  -d, --domain <id>        Override domain ID
+  -d, --domain <id>        Override brand/domain ID
   --version                Show version
   --help                   Show this help
 
@@ -807,28 +806,12 @@ Run 'aeo <command> --help' for detailed subcommand help.
 `
 
 var subUsage = map[string]string{
-	"domain": `aeo domain <verb>
-
-  list [--full]     List accessible domains
-  switch <id>       Switch active domain in local config
-  add <url>         Onboard a new brand (crawl site and build brand understanding)
-  setup             Show onboarding checklist (--format json|markdown)
-  rescan            Re-crawl the domain and refresh its brand snapshot
-  entitlements      Show enabled engines, features, and billing ownership
-  capacity          Show domain slot usage and remaining capacity
-  # from the command registry — generated, do not edit by hand
-  setup publish-skip           Skip the publish step of brand setup (connect a destination later).
-  onboarding-check             Check the status of this brand's free one-time comped onboarding visibility check.
-  onboarding-check start       Start the brand's free one-time comped first visibility check for 30 prompts (uses the comp token, never paid credits).
-  onboarding-channel           The brand-setup destination choice and its connection state.
-  onboarding-channel set       Save the brand-setup destination choice (send the revision you read).
-  onboarding-channel complete  Finish the brand-setup destination step.
-  onboarding-channel retry     Retry connecting the brand-setup destination.
-  create                       Create a brand without starting a crawl (the Settings add-brand form).
-  claim                        Claim an onboarding draft with the edited preview.
-`,
 	"brand": `aeo brand <verb>
 
+  list [--full]     List accessible brands
+  switch <id>       Switch active brand in local config
+  get               Read brand profile and Brand Notes
+  create [<url>]    Onboard a new brand (--host, --name, --no-crawl)
   update [flags]    Update brand profile and Brand Notes (--name, --industry, --category,
                     --value-proposition, --brand-context, --key-features a,b, --language,
                     --markets ko-KR,en-US,
@@ -836,415 +819,381 @@ var subUsage = map[string]string{
                     --family-json '[...]', --description "...",
                     --voice-json '{"tone":"..."}', --competitors-json '[...]', --ceps-json '[...]')
                     Warnings: --force --review-token
-  aliases           List brand aliases
-  products          List domain catalog products
-  products add      Add a product (--pdp <url>)
-  glossary          Show per-locale terminology glossary
-  competitors       Show brand Share-of-Voice competitors (also use 'visibility insights --lens sov')
+  rescan            Re-crawl the brand site and refresh its brand snapshot
+  setup get         Show onboarding checklist (--format json|markdown)
+  alias list        List brand aliases
+  strategy get      Show Content Strategy
+  strategy update   Update Content Strategy (--manifest; warnings: --force --review-token)
+  data-source get   Show Source Guide
+  data-source update
+                    Update Source Guide (--data-sources; warnings: --force --review-token)
+  style get         Show visual style guide and mood board
+  style update      Update visual style guide (--description, --keywords)
+  product list      List brand catalog products
+  product create    Add a product (--pdp <url>)
+  glossary get      Show per-locale terminology glossary
   # from the command registry — generated, do not edit by hand
-  glossary update       Replace the terminology glossary (--glossary '<json>')
-  products discover     Crawl the domain sitemap for candidate PDP URLs to add (read-only; flags URLs already in the catalog)
-  products rescan       Re-scrape every product PDP (up to 30) to backfill/refresh media, title, image, price
-  products tokens       List this domain's catalog products and SKU tokens for the product-carousel block, with the exact marker syntax to place in an article body
-  settings              Brand screen settings brand update does not show: regulatory_profile, prompt_targets (measured region × languages), store_link_params, og_template, writing_review_language (the language reviewers read drafts in) and the curated brand visual assets.
-  settings set          Save one or more of those Brand screen settings
-  visual-assets set     Replace the curated brand visual assets (the crawled images the Brand screen lets you keep or drop)
-  locations             Brand locations (stores/clinics) on the Brand screen.
-  locations add         Add a brand location.
-  locations update      Edit a brand location.
-  locations delete      Delete a brand location.
-  locations check       Start the location visibility check (pilot brands, as on screen).
-  locations check poll  Poll a location check.
-  family discover       Discover the brand family (parent, sibling, product brands) as brand setup does; save the result with brand update --family-json.
-  competitors discover  Start or continue brand setup's competitor discovery; save the picks with brand update --competitors-json.
-  products update       Override a product's scraped title, image or price.
-  social-links          The brand's social profile links (sameAs URLs in structured data).
-  social-links set      Replace the brand's social profile links.
-  products delete       Remove a product from the catalog.
-  products catalog      The full product catalog with sync status.
-  products bulk         Add up to 50 products by PDP URL at once.
+  glossary update           Replace the terminology glossary (--glossary '<json>')
+  reference-policy get      Get how published articles render external evidence (standard = inline source links required; first_party = prose attribution, no outbound links)
+  reference-policy update   Set the reference policy (--policy standard|first_party)
+  product discover          Crawl the brand sitemap for candidate PDP URLs to add (read-only; flags URLs already in the catalog)
+  product rescan            Re-scrape every product PDP (up to 30) to backfill/refresh media, title, image, price
+  product token list        List catalog products and SKU tokens for the product-carousel block, with exact marker syntax for an article body
+  setting get               Brand screen settings 'brand update' does not show: regulatory_profile, prompt_targets (measured region × languages), store_link_params, og_template, writing_review_language (the language reviewers read drafts in) and the curated brand visual assets.
+  setting update            Save one or more of those Brand screen settings
+  visual-asset update       Replace the curated brand visual assets (the crawled images the Brand screen lets you keep or drop)
+  location list             Brand locations (stores/clinics) on the Brand screen.
+  location create           Add a brand location.
+  location update           Edit a brand location.
+  location delete           Delete a brand location.
+  location check run        Start the location visibility check (pilot brands, as on screen).
+  location check poll       Poll a location check.
+  family discover           Discover the brand family (parent, sibling, product brands) as brand setup does; save the result with 'brand update --family-json'.
+  competitor discovery get  Brand setup's competitor discovery status and the competitors it found.
+  competitor discover       Start or continue brand setup's competitor discovery; save the picks with 'brand update --competitors-json'.
+  competitor list           Tracked competitors as the comparison picker lists them.
+  competitor track          Track a competitor for comparison (the comparison picker's add).
+  competitor merge list     Competitor merge groups (names merged into one brand), revision and rebuild job.
+  competitor merge create   Merge competitor names into one brand, as the rankings card.
+  competitor merge delete   Undo a competitor merge.
+  competitor block list     Excluded competitor names for this domain (brand_name_blocklist) and rebuild status.
+  competitor block create   Exclude a non-brand or unwanted competitor name from visibility rankings and future extraction.
+  competitor block delete   Restore an excluded competitor name back into rankings.
+  product update            Override a product's scraped title, image or price.
+  product delete            Remove a product from the catalog.
+  product bulk create       Add up to 50 products by PDP URL at once.
+  social-link list          The brand's social profile links (sameAs URLs in structured data).
+  social-link update        Replace the brand's social profile links.
+  voice get                 How the agent speaks to this user: language and tone.
+  voice update              Change the agent's language and tone for this user (also re-languages existing agent rooms).
+  entitlement get           What this brand may use: engines, features, who is billed.
+  capacity get              How many brands this account may add (used, limit, remaining).
 `,
 	"agent": `aeo agent <verb>
 
-  context           Show default agent runtime context for the active domain
-  ask "<message>"   Ask the Aeolo agent for a judgment (read-only on domain, paid plans).
+  ask <message>     Ask the Aeolo agent from the terminal
                     Flags: --thread <id>, --wait N (max 55), --no-follow
   approve "<approval>" --thread <id>
                     Run a change the agent proposed after explicit user approval
-  result <turnId>   Read the answer of a turn that is still running
-  voice             Show agent language and tone
-  share <threadId>  Create a share link for an agent conversation
-  # from the command registry — generated, do not edit by hand
-  shares            List public share links created for agent conversations in this domain (with share URLs and PDF download links).
-  unshare           Revoke a shared conversation link immediately so future visits return 404.
-  card              The agent context card: this week's published and awaiting-approval counts, connected sources and their health, and the inbox.
-  voice set         Change the agent's language and tone for this user (also re-languages existing agent rooms).
+  result get <turnId>
+                    Read the answer of a turn that is still running
+  card get          Read the agent home context card
+  voice get         Show agent language and tone
+  voice update      Change the agent's language and tone
+  share list        List shared agent conversation links
+  share create <threadId>
+                    Create a share link for an agent conversation
+  share delete <shareId>
+                    Revoke a shared conversation link
 `,
 	"visibility": `aeo visibility <verb>
 
-  insights          The AI search view: score, engine breakdown, trend, SoV, cited sources, matrices
+  get               Read the AI search view: score, engine breakdown, trend, SoV, cited sources, matrices
                     Flags: --lens overview|sov|sources|compare|all, --limit, --offset, --format json|markdown
-  summary           Exact mentions and samples
+  summary get       Read exact mentions and samples
                     Flags: --market KR|US|JP|TW|HK|CN|GB|ES|MX|ID|VN|TH|DE|FR|IN|SA|AE|CA|AU|IT|NL|PL|RU,
                            --engine, --check-id, --format json|markdown
-  history           Check history (--limit, default 10)
+  history list      Check history (--limit, default 10)
   run               Trigger a credit-metered visibility check
                     Flags: --engines (comma-separated: chatgpt, gemini, perplexity, google-ai-mode, google-aio, amazon, naver, deepseek),
                            --location KR|US|JP|TW|HK|CN|GB|ES|MX|ID|VN|TH|DE|FR|IN|SA|AE|CA|AU|IT|NL|PL|RU,
                            --limit, --prompt-ids
   poll <jobId>      Poll visibility check job status
-  compare           Compare two visibility checks (--check-id, --compare-to, --format json|markdown)
-  fanout            Query fan-out searches AI engines ran (--checks, --engine, --format json|markdown)
-  source <domain>   Drill down into one cited source domain
-  own-citations     Pages of ours cited in AI answers
+  compare get       Compare two visibility checks (--check-id, --compare-to, --format json|markdown)
+  fanout list       Query fan-out searches AI engines ran (--checks, --engine, --format json|markdown)
+  source get <domain>
+                    Drill down into one cited source domain
+  own-citation list Pages of ours cited in AI answers
   # from the command registry — generated, do not edit by hand
-  sources             Cited sources with the Sources lens filters (engine, market, language) for any check.
-  competitor-options  The brands a check can be compared against (the comparison picker); their ids feed visibility matrices --competitor-ids.
-  matrices            Head-to-head engine/market/topic matrices for chosen competitors on any check, with run-over-run deltas against --compare-to.
-  quote               The free credit quote before a visibility check: prompts, engines, credits.
-  active-job          The running visibility check, if any: phase, progress, estimate.
-  export              The raw AI answers of checks as the CSV the screen downloads.
-  change              Comparable change between two checks with the screen's brand/engine/market/language filters
-  dashboard           The AI search dashboard payload in any of its views and periods
-  checks              Check history as the screen loads it
-  latest              The latest check the screen shows (active pointer) and any running job.
-  experiment          Run a prompt experiment or targeted check with every option the screen sends
+  source list       Cited sources with the Sources lens filters (engine, market, language) for any check.
+  competitor list   The brands a check can be compared against (the comparison picker); their ids feed 'visibility matrix get --competitor-ids'.
+  matrix get        Head-to-head engine/market/topic matrices for chosen competitors on any check, with run-over-run deltas against --compare-to.
+  quote get         The free credit quote before a visibility check: prompts, engines, credits.
+  active-job get    The running visibility check, if any: phase, progress, estimate.
+  export            The raw AI answers of checks as the CSV the screen downloads.
+  change get        Comparable change between two checks with the screen's brand/engine/market/language filters
+  dashboard get     The AI search dashboard payload in any of its views and periods
+  experiment run    Run a prompt experiment or targeted check with every option the screen sends
 `,
-	"prompts": `aeo prompts <verb>
+	"prompt": `aeo prompt <verb>
 
   list              List prompts grouped by stage (--status tracked|untracked)
-  results <id>      Read measured AI answers for one prompt (--check-id, --full, --format json|markdown)
-  add               Add one prompt (--prompt, --stage, --language, --segment foo,bar)
+  result get <id>   Read measured AI answers for one prompt (--check-id, --full, --format json|markdown)
+  create            Add one prompt (--prompt, --stage, --language, --segment foo,bar)
                     or batch (--prompts-json='[...]')
   update <id>       Update a prompt (--prompt, --stage, --query-form, --segment foo,bar,
                     --status tracked|untracked, --regions US,GB)
   delete <id>       Delete a prompt
   generate          Generate and save a CEP-based prompt set (--count, --languages en,ko, --instruction "...")
-  segments          List segment tags with prompt counts
+  segment list      List segment tags with prompt counts
   # from the command registry — generated, do not edit by hand
-  deleted            Deleted and untracked prompts (the restore list).
+  deleted list       Deleted and untracked prompts (the restore list).
   restore            Restore a deleted or untracked prompt.
-  research           A prompt's topic and market context for its region and language.
-  coverage           Tracked-prompt quota (used/limit) and which prompts count toward measurement.
-  experiments        Prompt experiment runs and their results (when experiments are on for this brand).
-  candidates         Candidate prompts: not measured weekly, no tracked-prompt slot, runnable individually
-  candidate-add      Add candidate prompts: {"prompts":[{"prompt":"...","language?":"ko","regions?":["KR"]}]}
-  candidate-promote  Move candidates into the weekly measured set: {"ids":["<promptId>"]}
-  candidate-demote   보관: move measured prompts back to candidates instead of deleting them: {"ids":["<promptId>"]}
-  delete-many        Delete several prompts at once.
+  research get       A prompt's topic and market context for its region and language.
+  coverage get       Tracked-prompt quota (used/limit) and which prompts count toward measurement.
+  experiment list    Prompt experiment runs and their results (when experiments are on for this brand).
+  candidate list     Candidate prompts: not measured weekly, no tracked-prompt slot, runnable individually
+  candidate create   Add candidate prompts: {"prompts":[{"prompt":"...","language?":"ko","regions?":["KR"]}]}
+  candidate promote  Move candidates into the weekly measured set: {"ids":["<promptId>"]}
+  candidate demote   Archive measured prompts back to candidates instead of deleting them: {"ids":["<promptId>"]}
+  batch delete       Delete several prompts at once.
 `,
 	"traffic": `aeo traffic <verb>
 
-  summary           GA4 performance summary (--days 30|60|90|180|365, --format json|markdown)
-  search-console    Search Console queries and pages (--days, --source, --limit, --format json|markdown)
-  pages             Published page performance breakdown (--days, --published-only true)
-  article <id>      GSC and GA4 performance for one published article
-  events            GA4 events (--kind purchase|traffic, --days, --breakdown)
-  attribution       AI attribution report (--days, --detail)
-  indexing          URL inspection index status across search engines
+  summary get       GA4 performance summary (--days 30|60|90|180|365, --format json|markdown)
+  search-console get
+                    Search Console queries and pages (--days, --source, --limit, --format json|markdown)
+  page list         Published page performance breakdown (--days, --published-only true)
+  article get <id>  GSC and GA4 performance for one published article
+  event list        GA4 events (--kind purchase|traffic, --days, --breakdown)
+  attribution get   AI attribution report (--days, --detail)
+  google get        Show GA4 and Search Console connection status
   # from the command registry — generated, do not edit by hand
-  details                    The full GA4 report behind the Traffic tab detail cards: sources, landing pages by source, top pages, countries, devices, conversion funnel
-  journey                    AI engine traffic card: source → landing page → next page flows, and which landing pages are ours (ownership)
-  tracked-events             Custom tracked events the customer registered, with their counts over the window
-  citations                  AI citations of our published articles by article, engine and market (content attribution card)
-  ai-overview                Google AI Overview / AI Mode impressions from Search Console (GSC tab card), with collection status
-  explore                    The GSC and GA4 tabs' explorer: one source ranked by query/page/source/device with totals and country split
-  hero                       The Traffic headline chart's split: top 10 channels/devices/countries/subfolders for one session metric (sessions = AI-assistant sessions) with daily series; --breakdown device-daily = sessions per day per device (all, AI, search)
-  site                       Managed site edge metrics (visitors, AI and search crawler requests, referrers, pages, countries), stored traffic history, and the customer-site tracker (website tab)
-  home                       The Home traffic card: AI-referral sessions and, with --growth, the growth comparison the card shows.
-  ai-impressions check       Ask for Google AI impressions to be collected now (the report is traffic ai-overview).
-  ai-impressions disconnect  Stop collecting Google AI impressions.
-  ga-events                  The GA4 event catalog (every event name and count) the event picker shows.
-  conversion-events          Which GA4 events count as conversions on the traffic flow
-  conversion-events set      Replace the conversion events for one GA4 property (up to 10; [] = back to GA4 key events)
-  follow-up-events           Which GA4 events the traffic flow shows after each landing page
-  follow-up-events set       Replace the follow-up column events for one GA4 property (up to 10; [] = scroll and user_engagement).
-  ga-event                   One GA4 event's report with the screen's scope.
-  ga-overview                Live GA4 overview: totals, sources, top landing pages, over time.
-  report                     The full traffic report the Traffic screen builds (GA4 + Search Console).
-  page-ga                    GA4 stats for any page URL and dates.
-  page-gsc                   Search Console stats for any page URL and dates.
-  history                    Managed-site traffic history for a source.
+  detail get                Get full GA4 report: sources, landing pages by source, top pages, countries, devices, conversion funnel
+  journey get               Get AI engine traffic flows: source → landing page → next page flows and landing page ownership
+  tracked-event list        List custom tracked events registered by the customer with counts over the window
+  citation list             List AI citations of published articles by article, engine and market
+  ai-overview get           Get Google AI Overview / AI Mode impressions from Search Console with collection status
+  explore get               Get Search Console or GA4 explorer ranked by query/page/source/device with totals and country split
+  hero get                  Get Traffic headline chart split across top channels/devices/countries/subfolders for one session metric
+  site get                  Get managed site edge metrics (visitors, AI and search crawler requests, referrers, pages, countries) and customer-site tracker
+  google property list      List GA4 properties accessible to the connected Google account (--channel-id scopes to one site)
+  google site list          List Search Console sites accessible to the connected Google account (--channel-id scopes to one site)
+  google update             Select the GA4 property and/or GSC site for this brand
+  home get                  The Home traffic card: AI-referral sessions and, with --growth, the growth comparison the card shows.
+  ai-impression check       Ask for Google AI impressions to be collected now (the report is 'traffic ai-overview get').
+  ai-impression disconnect  Stop collecting Google AI impressions.
+  ga-event list             The GA4 event catalog (every event name and count) the event picker shows.
+  conversion-event list     Which GA4 events count as conversions on the traffic flow
+  conversion-event update   Replace the conversion events for one GA4 property (up to 10; [] = back to GA4 key events)
+  follow-up-event list      Which GA4 events the traffic flow shows after each landing page
+  follow-up-event update    Replace the follow-up column events for one GA4 property (up to 10; [] = scroll and user_engagement).
+  ga-event get              One GA4 event's report with the screen's scope.
+  ga-overview get           Live GA4 overview: totals, sources, top landing pages, over time.
+  report get                The full traffic report the Traffic screen builds (GA4 + Search Console).
+  page-ga get               GA4 stats for any page URL and dates.
+  page-gsc get              Search Console stats for any page URL and dates.
+  history list              Managed-site traffic history for a source.
 `,
-	"sites": `aeo sites <verb>
+	"site": `aeo site <verb>
 
   list              List connected sites and social channels
-  add               Add a site or channel (--url required, --type, --label)
+  create            Create/add a site or channel (--url required, --type, --label)
   update <id>       Update a site/channel (--url, --type, --label, --publish-target)
   delete <id>       Delete a non-primary site/channel
   connect <id>      Generate OAuth URL to connect a channel in your browser
   disconnect <id>   Disconnect OAuth integration
-  host              Managed site hostname routing and DNS status
-  template show     Inspect managed site template configuration
-  folders list      List managed site folders
-  google status     Show GA4 and Search Console connection status
+  host get          Managed site hostname routing and DNS status
+  template get      Inspect managed site template configuration
+  folder list       List managed site folders
 
 Types: shopify, cafe24, wordpress, vercel, linkedin, threads, reddit, instagram, x, website, custom
   # from the command registry — generated, do not edit by hand
-  template read                 A numbered window of the captured page around a mark, a substring, or a line — quote patch anchors verbatim from here
-  template edit                 Change the captured page with exact-match patches (each FIND must match once)
-  template revisions            History of the captured page — captures, edits, rollbacks — with the numbers 'sites template rollback' takes
-  template rollback             Put an earlier revision of the captured page back, as a new revision, and republish it
-  template recapture            Capture the store page again from the live site (about 20s) and republish
-  google properties             List GA4 properties accessible to the connected Google account (for selection)
-  google sites                  List Search Console sites accessible to the connected Google account (for selection)
-  google set                    Select the GA4 property and/or GSC site for this domain (powers traffic pages and traffic search-console)
-  create                        Create the managed site for this brand (Sites screen).
-  remove                        Remove the managed site
-  indexing                      Whether search engines may index the managed site (open/hold).
-  indexing set                  Open or hold search-engine indexing of the managed site.
-  host preflight                Check whether a host can be bound (DNS, conflicts).
-  host connect-guide            Start here to connect the customer's own domain or subdomain to the managed site
-  host dns-guard                Run right after adding the record at the DNS provider: compares the zone's mail and site records (MX, TXT, apex/www/mail addresses, _dmarc) with the snapshot 'sites host connect-guide' took, and lists anything besides the new record that changed
-  host bind                     Bind a custom host to the managed site.
-  host verify-path              Verify a path-mode host serves our articles at the given path.
-  host unbind                   Remove the managed site's custom host.
-  locales set                   Set the managed site's languages.
-  folders create                Create a managed site folder.
-  folders update                Rename or move a managed site folder.
-  folders delete                Delete a managed site folder.
-  folders sync                  Sync managed site folders with the destination.
-  primary                       Make a destination the primary one.
-  settings set                  Save a destination's writing rules or the footer under its articles (the detail tabs sites update does not carry).
-  html                          A destination's captured HTML (or its capture status).
-  html capture                  Capture a destination's HTML now.
-  html apply                    Apply a captured HTML version to the destination.
-  preview                       A destination's captured preview status.
-  preview capture               Capture a destination preview now.
-  preview thumbnails            Preview thumbnails of every destination.
-  tone run                      Run a destination's tone analysis, as its Tone tab.
-  tone jobs                     Tone analysis jobs for this brand.
-  tone job                      One tone analysis job and its result.
-  tone delete                   Delete a tone analysis.
-  shopify locale-blog           Whether a Shopify destination is ready to publish one language (blog, template).
-  shopify locale-blog create    Create a Shopify blog for one language.
-  shopify locale-blog set       Use an existing Shopify blog for one language.
-  shopify locale-blog template  Set the Shopify template suffix for one language's blog.
-  click-preview                 Where visitors clicked on one managed-site page (the Sites visit view's click map).
-  request                       Ask the Aeolo team to add an integration (the Pro+ request button).
-  expansion                     Recommend more channels from the sources AI cites (the citation moments panel).
-  social-profile                The connected social account's profile.
-  custom-site tag               The verification meta tag to paste into a custom site's <head>.
-  custom-site check             Check whether a custom site serves our newest article.
-  custom-site provision         Issue a custom site's feed URL and channel-bound key before Verify, so the meta tag and the server-only AEOLO_KEY ship in one deploy
-  custom-site verify            Verify a custom site's meta tag and connect it (the Sites screen Verify button)
-  feed-key                      A verified custom site's feed key state (prefix, created) and its feed URL.
-  feed-key rotate               Issue a new channel-bound feed key and revoke the old one
-  wordpress site                A WordPress site's languages, default edition and translation linking (live probe).
-  shopify blogs                 The Shopify shop's blogs, to pick a publish target.
-  cafe24 boards                 The Cafe24 shop's boards, to pick a publish target.
-  cafe24 routes set             Route each language to a Cafe24 shop board.
-  cafe24 seo                    The Cafe24 store's SEO settings (title, meta, robots, llms.txt, sitemap).
-  cafe24 seo set                Save the Cafe24 store's SEO settings (live store).
-  cafe24 seo restore            Restore the Cafe24 store's original SEO settings from the saved backup.
-  cafe24 seo link-sitemap       Add our sitemap line to each Cafe24 shop's robots.txt.
-  requests                      Integration requests sent to the Aeolo team and their state.
-  cafe24 shops                  The Cafe24 mall's shops (languages) for routing and SEO.
-  wordpress categories          The WordPress site's categories, to pick a publish target.
-  detect                        What platform/stack a site runs (the add-site form's detection).
-  shopify detect                The myshopify host behind a store URL.
-  shopify status                A Shopify destination's connection: connected, shop and target blog.
-  all                           Destinations exactly as the Sites screen lists them (all columns; managed sites only where enabled).
-  google channel                Google connection and bindings for one site (inherited or its own).
-  google properties-for         GA4 properties selectable for one site.
-  google sites-for              Search Console sites selectable for one site.
-  articles                      What the managed site actually serves, with folder counts.
-  template example              The managed site's rendered example page (inspect view).
-  template write                Write the whole managed-site template (site template edit patches parts).
-  connection create             Add a destination as the Sites screen (reuses an unserved row, stamps the stack, auto-verifies custom sites).
-  cafe24 board set              Set the Cafe24 board, updating the default shop's language routes too.
-  wordpress category set        Set or clear the WordPress category.
-  shopify access                State of a Shopify app-setup request and, once ready, the install link.
-  shopify access request        Ask the Aeolo team to set up the store-specific Shopify app (the connect modal's request step).
+  template source get                  Get a numbered HTML window of the managed site's captured page around a mark, substring, or line — quote patch anchors verbatim from here
+  template update                      Update the captured page with exact-match patches (each FIND must match once), saving a new revision and republishing
+  template revision list               List revision history of the captured page for 'site template rollback'
+  template rollback                    Rollback the captured page to an earlier revision as a new revision and republish
+  template recapture                   Recapture the store page from the live site (~20s) and republish
+  hosted create                        Create the managed site for this brand (Sites screen).
+  hosted delete                        Remove the managed site
+  hosted locale update                 Set the managed site's languages.
+  host preflight                       Check whether a host can be bound (DNS, conflicts).
+  host guide                           Start here to connect the customer's own domain or subdomain to the managed site
+  host guard                           Run right after adding the record at the DNS provider: compares the zone's mail and site records (MX, TXT, apex/www/mail addresses, _dmarc) with the snapshot 'site host guide' took, and lists anything besides the new record that changed
+  host bind                            Bind a custom host to the managed site.
+  host verify                          Verify a path-mode host serves our articles at the given path.
+  host unbind                          Remove the managed site's custom host.
+  folder create                        Create a managed site folder.
+  folder update                        Rename or move a managed site folder.
+  folder delete                        Delete a managed site folder.
+  folder sync                          Sync managed site folders with the destination.
+  primary update                       Make a destination the primary one.
+  setting update                       Save a destination's writing rules or the footer under its articles (the detail tabs 'site update' does not carry).
+  html get                             A destination's captured HTML (or its capture status).
+  html capture                         Capture a destination's HTML now.
+  html apply                           Apply a captured HTML version to the destination.
+  preview get                          A destination's captured preview status.
+  preview capture                      Capture a destination preview now.
+  preview thumbnail list               Preview thumbnails of every destination.
+  click-preview get                    Where visitors clicked on one managed-site page (the Sites visit view's click map).
+  article list                         What the managed site actually serves, with folder counts.
+  template example get                 The managed site's rendered example page (inspect view).
+  template source update               Write the whole managed-site template ('site template update' patches parts).
+  request create                       Ask the Aeolo team to add an integration (the Pro+ request button).
+  request list                         Integration requests sent to the Aeolo team and their state.
+  custom-site tag get                  The verification meta tag to paste into a custom site's <head>.
+  custom-site check                    Check whether a custom site serves our newest article.
+  custom-site provision                Issue a custom site's feed URL and channel-bound key before Verify, so the meta tag and the server-only AEOLO_KEY ship in one deploy
+  custom-site verify                   Verify a custom site's meta tag and connect it (the Sites screen Verify button)
+  feed-key get                         A verified custom site's feed key state (prefix, created) and its feed URL.
+  feed-key rotate                      Issue a new channel-bound feed key and revoke the old one
+  wordpress site get                   A WordPress site's languages, default edition and translation linking (live probe).
+  wordpress category list              The WordPress site's categories, to pick a publish target.
+  wordpress category update            Set or clear the WordPress category.
+  shopify locale-blog get              Whether a Shopify destination is ready to publish one language (blog, template).
+  shopify locale-blog create           Create a Shopify blog for one language.
+  shopify locale-blog update           Use an existing Shopify blog for one language.
+  shopify locale-blog template update  Set the Shopify template suffix for one language's blog.
+  shopify blog list                    The Shopify shop's blogs, to pick a publish target.
+  shopify status get                   A Shopify destination's connection: connected, shop and target blog.
+  shopify detect                       The myshopify host behind a store URL.
+  shopify access get                   State of a Shopify app-setup request and, once ready, the install link.
+  shopify access request               Ask the Aeolo team to set up the store-specific Shopify app (the connect modal's request step).
+  cafe24 shop list                     The Cafe24 mall's shops (languages) for routing and SEO.
+  cafe24 board list                    The Cafe24 shop's boards, to pick a publish target.
+  cafe24 board update                  Set the Cafe24 board, updating the default shop's language routes too.
+  cafe24 route update                  Route each language to a Cafe24 shop board.
+  cafe24 seo get                       The Cafe24 store's SEO settings (title, meta, robots, llms.txt, sitemap).
+  cafe24 seo update                    Save the Cafe24 store's SEO settings (live store).
+  cafe24 seo restore                   Restore the Cafe24 store's original SEO settings from the saved backup.
+  cafe24 seo sitemap link              Add our sitemap line to each Cafe24 shop's robots.txt.
+  detect                               What platform/stack a site runs (the add-site form's detection).
 `,
 	"seo": `aeo seo <verb>
 
-  audit             Show site technical SEO audit report
+  audit get         Show site technical SEO audit report
   audit run         Start a site foundation audit (--max-pages N, --channel-id <id>)
   audit poll <jobId>
                     Poll a background audit job
-  indexing <id>     Toggle automatic Search Console/IndexNow indexing (--enabled true|false)
-  probe             Probe live robots.txt, sitemap.xml, llms.txt, and IndexNow key
-  sitemap status    Inspect sitemap configuration and status
+  audit list        List past site audit runs
+  indexing update <id>
+                    Toggle automatic Search Console/IndexNow indexing (--enabled true|false)
+  indexing list     List URL inspection index statuses
+  probe get         Probe live robots.txt, sitemap.xml, llms.txt, and IndexNow key
+  sitemap get       Inspect sitemap configuration and status
   sitemap submit    Submit sitemap to search engines
-  trend             Technical SEO score trend over time
+  trend get         Technical SEO score trend over time
   # from the command registry — generated, do not edit by hand
-  indexnow key      Adopt the IndexNow key a site already serves (as the Indexing screen's key step).
-  indexnow submit   Send a site's article URLs to IndexNow now (Bing/Naver/Yandex only — Google ignores IndexNow; does NOT replace GSC manual URL indexing).
-  audit history     Past site-audit runs, optionally for one site (the audit tab's history).
-  audit show        One past site-audit run in full.
-  status            The Indexing screen's scope status: connection, sitemap linked in robots, on-read sitemap reconcile.
-  audit latest      The latest audit for one site, as the audit tab.
+  indexing site get     Whether search engines may index the managed site (open/hold).
+  indexing site update  Open or hold search-engine indexing of the managed site.
+  indexnow key update   Adopt the IndexNow key a site already serves (as the Indexing screen's key step).
+  indexnow submit       Send a site's article URLs to IndexNow now (Bing/Naver/Yandex only — Google ignores IndexNow; does NOT replace GSC manual URL indexing).
+  status get            The Indexing screen's scope status: connection, sitemap linked in robots, on-read sitemap reconcile.
 `,
 	"content": `aeo content <verb>
 
-  list              List content items (--status, --limit, --offset)
-  feed              Content Feed URLs + JSON Feed contract
+  list              List content items (--status, --limit, --offset, --full, --query)
+  feed get          Content Feed URLs + JSON Feed contract
   get <id>          Get article content (--head, --blocks, --block <id>)
-  review <id>       Load review workspace (article + brand + audit context)
-  review-run <id>   Queue a quality review (--key <UUID> required)
-  review-result <id>
+  review get <id>   Load review workspace (article + brand + audit context)
+  review run <id>   Queue a quality review (--key <UUID> required)
+  review result get <id>
                     Read quality review status and result (--job <UUID> optional)
-  approval <id>     Read current publication approval, fingerprint and blockers
+  approval get <id> Read current publication approval, fingerprint and blockers
   approve <id>      Record approval (--fingerprint <32 hex> --confirm required)
   import            Import an agent-written draft article (--title, --body or --body-file,
                     --type, --keywords, --language, --meta-description, --edition-of <id>,
                     --target-channel <id>, --folder /path or --folder-id <id>)
   generate          Start Aeolo server-side writing job (--prompt or --prompt-file,
                     --mode fast|default|deep, --language, --target-channel <id>, --folder /path)
-  jobs              List active writing jobs (--all)
+  job list          List active writing jobs (--all)
   update <id>       Update article (--status, --title, --meta-description, --keywords,
                     --body, --body-file, --patch "search>>>replace" [--yes],
                     --thumbnail-url <url>, --clear-thumbnail, --target-channel, --folder)
   preview <id>      Generate preview link
   deploy <id>       Publish approved article (--target shopify|blog|wordpress|cafe24|pangolingo, --channel <id>)
   redeploy <id>     Push current article back in place (--force)
-  strategy          Show Content Strategy
-  strategy update   Update Content Strategy (--manifest; warnings: --force --review-token)
-  data-sources      Show Source Guide
-  data-sources update
-                    Update Source Guide (--data-sources; warnings: --force --review-token)
   reference analyze Analyze reference content (--url, --media, --language)
-  reference style   Read selected reference style evidence (--url, --provider)
+  reference style get
+                    Read selected reference style evidence (--url, --provider)
   reference poll <jobId>
                     Poll reference analysis job
-  sources list      List registered content source channels
-  sources youtube <url>
+  source youtube get <url>
                     Verify YouTube video metadata and captions before embedding
-  topics list       List active Topics (--include-archived)
-  topics demand     Read Topic demand; run with 'topics demand run --max-credits <N>'
-  topics next       Suggest the next article topic to write
-  posts list        List channel posts (--platform, --status, --limit)
+  topic list        List active Topics (--include-archived)
+  topic demand get  Read Topic demand; run with 'topic demand run --max-credits <N>'
+  topic next        Suggest the next article topic to write
   # from the command registry — generated, do not edit by hand
-  reference video              Analyze a short-form video URL (uses production credits)
-  editions                     Write one locale edition of an article (--language en|ko|ja|zh-Hans|zh-Hant|es|id|vi|th|de|fr|hi|ar|it|nl|pl|ru required; uses production credits)
-  posts get                    Get a channel post by ID
-  posts delete                 Delete a channel post
-  posts analyze                Queue channel/reference analysis from a URL (uses production credits)
-  slug                         Change an article's URL slug
-  unpublish                    Remove a deployed article from its platform (shopify/blog/wordpress/cafe24/pangolingo/lawtalk, auto-detected; --target to force) and reset it to draft
-  delete                       Soft-delete an article (drops out of lists; restorable)
-  jobs cancel                  Delete a finished writing job and its events (only when not pending/running — active jobs must finish or fail first)
-  topics create                Create a manual first-class Topic
-  topics demand run            Measure up to 30 stale Topics for 1 credit per batch
-  topics demand poll           Read a demand measurement job and its coverage, including partial or unavailable results
-  topics candidates            Start the demand-priced Topic candidate job (generate → price → rank, ~2-3 min)
-  topics candidates poll       Poll a Topic candidate job; returns each candidate with its evidence and a --demand-token to create it with
-  topics prompts               Write tracked Prompts for every active Topic that has none yet (~20-30 per run, capped by the plan's remaining slots)
-  topics prompts poll          Poll a Topic prompt-generation job
-  topics update                Update Topic name or description with optimistic concurrency
-  topics archive               Archive an empty Topic; move active Prompts first
-  topics restore               Restore an archived Topic with optimistic concurrency
-  topics assign-prompts        Atomically reassign 1-100 same-domain Prompts to an active Topic
-  reference delete             Delete a reference analysis job (or a reference-style/channel-voice job — auto-detected)
-  reference-policy             Show how published articles render external evidence (standard = inline source links required; first_party = prose attribution, no outbound links)
-  reference-policy update      Set the reference policy (--policy standard|first_party)
-  research list                Research plans and their briefs (status, briefs written, sources).
-  research log                 One research plan's run log.
-  research write               Start writing the article for brief N of a research plan (credit-metered like content generate).
-  research delete              Delete a research plan (the screen's rules on which plans may be deleted apply).
-  planning allocation          Planning allocation: the topic mix ratios, expected revision and per-channel overrides.
-  planning allocation set      Save the planning allocation (send the revisions you read; both are required for a channel override).
-  planning allocation reset    Drop a channel's allocation override back to the domain default.
-  planning settings            The composer's planning settings (method, language, channel defaults).
-  planning preview             Next-topic candidates for one planning method, as the Planning screen previews them.
-  planning choices             Topics queued as the next articles (the Planning screen's queue).
-  planning theses              Build (or read cached) topic theses for a language and market, as the Planning screen does
-  competitors list             Ranking of the websites AI answers cited (news media, directories and other brands' sites alike, by kind), with playbook status (active/archived)
-  competitors show             One competitor's insights (what they publish and where they win).
-  competitors learning         Stored cross-article learning for one competitor (never generated on read).
-  competitors activate         Activate a competitor playbook.
-  competitors archive          Archive a competitor playbook.
-  competitors plan             Create a content plan from a competitor (as the screen's "plan from competitor").
-  history                      An article's revision history (who/when/what changed).
-  revision                     One stored revision of an article.
-  revision restore             Restore an article to a stored revision (the current text is kept as a new revision).
-  refresh                      Refresh state of a published article: the live text, the latest refresh job, its draft (compare before applying), applied refreshes and when the next one is allowed (28 days apart).
-  refresh start                Start a refresh of a published article: writes an improved draft of the same article (same URL, same reader question) for review
-  refresh apply                Replace the live article with its reviewed refresh draft and push it to the site
-  refresh verify               Check that the live page now shows the applied refresh (fetches the public URL; the result is kept on the refresh)
-  comments                     Comment threads on an article (anchors, messages, status).
-  comments create              Start a comment thread on a quoted passage.
-  comments reply               Reply in a comment thread.
-  comments update              Resolve/reopen or edit a comment thread.
-  comments delete              Delete a comment thread.
-  schedule                     Book timed publishing for articles (the Articles screen's schedule)
-  unschedule                   Cancel booked timed publishing.
-  jobs stop                    Stop a writing job that is still running (content jobs cancel only deletes finished jobs).
-  jobs retry                   Retry a failed writing job with its original inputs (credit-metered).
-  edition manual               Add an empty locale edition to write by hand (no credits; content editions generates one).
-  batch                        Change several articles at once, as the Articles screen's selection bar does.
-  batch delete                 Delete several articles at once
-  legal                        An article's regulatory/legal review state: submissions, findings and who approved.
-  og-assets                    The cover frame and sharing-card template assets (logo, background, frame).
-  og-preview                   Render the sharing-card/cover template preview for a sample title.
-  journal                      Publication review journal: what was reviewed, changed and approved, or (--queue) what waits for review.
-  writing review-language      The language reviewers read one blog destination's drafts in (the brand default unless that site overrides it).
-  writing review-language set  Override the review language for one blog destination (the brand default is brand settings set writing_review_language).
-  writing planning-overview    The planning overview the agent panel shows: what the next articles are built from, for the brand or one site.
-  writing regulatory           One site's regulatory review setting (the brand default unless that site overrides it).
-  writing regulatory set       Override the regulatory review for one site.
-  writing inputs               Which inputs writing uses (brand notes, strategy, sources, web search…) and their state.
-  writing inputs set           Turn one writing input on/off or change it, as the screen's switchboard.
-  writing web-search           Web research scope for writing (allowed/blocked sources).
-  writing web-search set       Save the web research scope
-  sources documents            Ingested source documents (articles, videos, Drive docs).
-  sources document             One ingested source document.
-  sources suggestions          Suggested source candidates and which are reserved.
-  sources add                  Register a source channel (site, YouTube, Instagram…).
-  sources update               Mark a source as the brand's own channel or someone else's.
-  sources usage                Switch a source on or off for writing.
-  sources delete               Remove a source channel from the library.
-  sources article              Ingest one web article as a source document.
-  sources video                Ingest one video (transcript) as a source document.
-  sources convert              Turn a source document into an article draft, as the screen's convert.
-  sources reserve              Reserve a suggested source for the next article.
-  sources unreserve            Release a reserved source.
-  topic-preview                The topic the composer would write next for one language and destination.
-  journal approve              The review journal's general publication approval for an article (not the professional legal approval)
-  family                       An article's language family: the original and every edition with status (the edition switcher).
-  schema                       The structured data (JSON-LD) the article ships with.
-  images                       Images linked to an article (the thumbnail picker).
-  pull-wordpress               Copy the live WordPress post back into the article (the fix when a redeploy refuses with REMOTE_MODIFIED).
-  unpublish-pangolingo         Withdraw an article and its editions from a Pango Lingo newsroom (the dashboard route; content unpublish now also reaches Pango Lingo through it).
-  competitors merges           Competitor merge groups (names merged into one brand), revision and rebuild job.
-  competitors merge            Merge competitor names into one brand, as the rankings card.
-  competitors unmerge          Undo a competitor merge.
-  competitors blocklist        Excluded competitor names for this domain (brand_name_blocklist) and rebuild status.
-  competitors block            Exclude a non-brand or unwanted competitor name from visibility rankings and future extraction.
-  competitors unblock          Restore an excluded competitor name back into rankings.
-  planning strategist          The planning strategist's plan and its conversation (/contents/strategist).
-  planning strategist ask      One turn of the planning strategist (it may revise the plan).
-  sources videos               A source channel's videos with ingest state (the video picker).
-  sources collect              Collect an Instagram source channel now.
-  sources reserve-item         Reserve a source item that has no candidate row yet.
-  sources brief                Pull a writing brief out of a source document.
-  sources drive-folder         Register a Google Drive folder as a source channel.
-  sources drive-document       Import one Google Drive document as a source document.
-  reference jobs               Reference analysis jobs for one media type (visual_asset, instagram_reels, …), as the reference panels list them.
-  writing models               Which AI vendor writes each writing stage.
-  competitors track            Track a competitor for comparison (the comparison picker's add).
-  competitors tracked          Tracked competitors as the comparison picker lists them.
-  search                       The Articles list with every filter, sort and page the screen uses
-  detail                       The whole article row as the editor loads it, with its source documents.
-  performance                  An article's performance panel: citations, traffic, Search Console, reading.
-  jobs all                     Writing jobs as the screen lists them, with events and config.
-  patch                        Edit an article with every field the editor saves.
-  begin-edit                   Open a review revision of an approved article without touching the live version.
-  draft                        Create a blank draft (the New article button).
-  approve-deploy               Approve and deploy an article in one step, as the Articles screen.
-  publish-at                   Publish to a destination, or mark the article published at an external URL.
-  comments agent               Ask the editor's AI to answer a comment thread with a proposed patch (chat-metered).
-  publish thumbnail            Push only the cover image to the live post (body and title untouched).
-  publish batch                Deploy several articles to one destination at once.
-  publish shopify              Deploy to Shopify as the screen (also hosted-published articles).
-  writing documents            The three writing documents (notes, strategy, policy) and their snapshot hash.
-  writing documents save       Review or save one writing document with the screen's stale-check.
-  posts update                 Edit a social post as its detail panel saves it.
+  delete                          Soft-delete an article (restorable)
+  slug update                     Change an article's URL slug (301 redirect on managed site/WordPress/Shopify; refused on Cafe24/Pango Lingo/custom feed or taken/reserved slugs)
+  unpublish                       Remove a deployed article from its platform (shopify/blog/wordpress/cafe24/pangolingo/lawtalk, auto-detected; --target to force) and reset it to draft
+  edition create                  Write one locale edition of an article (--language en|ko|ja|zh-Hans|zh-Hant|es|id|vi|th|de|fr|hi|ar|it|nl|pl|ru required; uses production credits)
+  job delete                      Delete a finished writing job and its events (only when not pending/running — use 'content job cancel' to stop an active job)
+  topic create                    Create a manual first-class Topic
+  topic update                    Update Topic name or description with optimistic concurrency
+  topic archive                   Archive an empty Topic; move active Prompts first
+  topic restore                   Restore an archived Topic with optimistic concurrency
+  topic assign                    Atomically assign 1-100 same-domain Prompts to an active Topic
+  topic demand run                Measure up to 30 stale Topics for 1 credit per batch
+  topic demand poll               Poll a Topic demand measurement job and its coverage
+  topic candidate run             Start the demand-priced Topic candidate job (generate → price → rank, ~2-3 min)
+  topic candidate poll            Poll a Topic candidate job; returns each candidate with evidence and a --demand-token
+  topic prompt run                Write tracked Prompts for every active Topic that has none yet (~20-30 per run)
+  topic prompt poll               Poll a Topic prompt-generation job
+  reference delete                Delete a reference analysis or destination-tone job (soft-delete; cancels active work first).
+  history list                    An article's revision history (who/when/what changed).
+  revision get                    One stored revision of an article.
+  revision restore                Restore an article to a stored revision (the current text is kept as a new revision).
+  refresh get                     Refresh state of a published article: the live text, the latest refresh job, its draft (compare before applying), applied refreshes and when the next one is allowed (28 days apart).
+  refresh run                     Start a refresh of a published article: writes an improved draft of the same article (same URL, same reader question) for review
+  refresh apply                   Replace the live article with its reviewed refresh draft and push it to the site
+  refresh verify                  Check that the live page now shows the applied refresh (fetches the public URL; the result is kept on the refresh)
+  comment list                    Comment threads on an article (anchors, messages, status).
+  comment create                  Start a comment thread on a quoted passage.
+  comment reply                   Reply in a comment thread.
+  comment update                  Resolve/reopen or edit a comment thread.
+  comment delete                  Delete a comment thread.
+  comment agent                   Ask the editor's AI to answer a comment thread with a proposed patch (chat-metered).
+  schedule                        Book timed publishing for articles (the Articles screen's schedule)
+  unschedule                      Cancel booked timed publishing.
+  job cancel                      Stop a writing job that is still running (use 'content job delete' to remove finished jobs).
+  job retry                       Retry a failed writing job with its original inputs (credit-metered).
+  create                          Create a blank draft (the New article button).
+  edition manual create           Add an empty locale edition to write by hand (no credits; 'content edition create' generates one).
+  batch update                    Change several articles at once, as the Articles screen's selection bar does.
+  batch delete                    Delete several articles at once
+  begin-edit                      Open a review revision of an approved article without touching the live version.
+  thumbnail publish               Push only the cover image to the live post (body and title untouched).
+  batch publish                   Deploy several articles to one destination at once.
+  wordpress pull                  Copy the live WordPress post back into the article (the fix when a redeploy refuses with REMOTE_MODIFIED).
+  family get                      An article's language family: the original and every edition with status (the edition switcher).
+  schema get                      The structured data (JSON-LD) the article ships with.
+  image list                      Images linked to an article (the thumbnail picker).
+  legal get                       An article's regulatory/legal review state: submissions, findings and who approved.
+  og-asset list                   The cover frame and sharing-card template assets (logo, background, frame).
+  og-preview create               Render the sharing-card/cover template preview for a sample title.
+  journal list                    Publication review journal: what was reviewed, changed and approved, or (--queue) what waits for review.
+  journal approve                 The review journal's general publication approval for an article (not the professional legal approval)
+  setting review-language get     The language reviewers read one blog destination's drafts in (the brand default unless that site overrides it).
+  setting review-language update  Override the review language for one blog destination (the brand default is 'brand setting update writing_review_language').
+  setting planning-overview get   The planning overview the agent panel shows: what the next articles are built from, for the brand or one site.
+  setting regulatory get          One site's regulatory review setting (the brand default unless that site overrides it).
+  setting regulatory update       Override the regulatory review for one site.
+  setting input get               Which inputs writing uses (brand notes, strategy, sources, web search…) and their state.
+  setting input update            Turn one writing input on/off or change it, as the screen's switchboard.
+  setting web-search get          Web research scope for writing (allowed/blocked sources).
+  setting web-search update       Save the web research scope
+  setting model list              Which AI vendor writes each writing stage.
+  source list                     The source library: registered channels (owned/other, on/off) the writer may draw from.
+  source create                   Register a source channel (site, YouTube, Instagram…).
+  source update                   Mark a source as the brand's own channel or someone else's.
+  source usage update             Switch a source on or off for writing.
+  source delete                   Remove a source channel from the library.
+  source suggestion list          Suggested source candidates and which are reserved.
+  source document list            Ingested source documents (articles, videos, Drive docs).
+  source document get             One ingested source document.
+  source article create           Ingest one web article as a source document.
+  source video create             Ingest one video (transcript) as a source document.
+  source video list               A source channel's videos with ingest state (the video picker).
+  source collect                  Collect an Instagram source channel now.
+  source convert                  Turn a source document into an article draft, as the screen's convert.
+  source brief create             Pull a writing brief out of a source document.
+  source reserve                  Reserve a suggested source for the next article.
+  source unreserve                Release a reserved source.
+  source reserve-item             Reserve a source item that has no candidate row yet.
+  source drive-folder create      Register a Google Drive folder as a source channel.
+  source drive-document create    Import one Google Drive document as a source document.
+  reference job list              Reference analysis jobs for one media type (visual_asset, instagram_reels, …), as the reference panels list them.
+  reference tone run              Run a destination's tone analysis, as its Tone tab.
+  reference tone list             Tone analysis jobs for this brand.
+  reference tone get              One tone analysis job and its result.
+  reference tone delete           Delete a tone analysis.
 `,
-	"images": `aeo images <verb>
+	"image": `aeo image <verb>
 
-  gallery           List generated gallery assets (--type image|video, --limit N)
+  gallery list      List generated gallery assets (--type image|video, --limit N)
+  gallery delete <assetId>
+                    Delete a generated gallery asset
   upload            Upload a local image to the thumbnail bucket (no credits)
                     Required: --file <path> (--content <id>, --mime-type)
   generate          Generate cover/gallery image(s) (credit-metered)
@@ -1256,82 +1205,116 @@ Types: shopify, cafe24, wordpress, vercel, linkedin, threads, reddit, instagram,
   swap              Composite ONE catalog product into a reference scene
                     Required: --content <id>, --product <id>, --reference <url>
   poll <jobId...>   Check status + result URLs of visual generation jobs
-  style             Show visual style guide and mood board
-  style update      Update visual style guide (--description, --keywords)
+  thumbnail update <id>
+                    Pin an external thumbnail URL (--url <image_url>)
   link              Link a gallery image to an article
+`,
+	"page": `aeo page <verb>
+
+  access get        Read Pages workspace access level
+  channel list      List Pages-enabled channels
+  list              List pages (--trash true)
+  get <id>          Read one page
+  element list <id> Read DOM elements for revision-bound selection
+  create            Create a page (--input-file or --input-json)
+  update <id>       Update a page (--input-file or --input-json)
+  publish <id>      Publish reviewed page (--input-file or --input-json)
+  build list        List page build jobs
+  comment list      List page comment threads
   # from the command registry — generated, do not edit by hand
-  set-thumbnail     Pin an external thumbnail URL after validating image size
-  gallery delete    Delete a generated gallery asset by ID
-  gallery browse    The gallery with the screen's paging and date filters.
-  style save        Save the visual style with every field the screen edits.
+  inspect            Render an inert inspector preview; --revision required
+  preview            Render an unsaved page; --input-json PageDraftInput
+  edit               Patch selected DOM; --input-json {selection,patches:[{find,replace}]} from page element list
+  edition create     Add language edition; --input-json {expectedRevision,locale}
+  review             Set review; --input-json {expectedRevision,state,sourceFingerprint?}
+  publication get    Read page publication state, published revision, URL and failure for WordPress, Shopify or managed proxy; --channel-id required
+  trash              Move draft to recoverable trash; --input-json {expectedRevision}
+  restore            Restore trashed draft; --input-json {expectedRevision}
+  share              Create or return the read-only share link (preview_url) for the current page revision; anyone with the link can view without login
+  unshare            Revoke the page share link; trashing the page also revokes it
+  build get          Read page build job
+  build analyze      Analyze product source; --input-json {id,sourceUrl,locale:"en",targetQuestion?,productId?,researchJobId?}
+  build generate     Generate from completed analysis: positional <id> is the analysis job ID; --input-json {id,questionId} requires a NEW generation job UUID in id (never reuse the analysis ID) and an exact questionId returned by analysis
+  build apply        Save completed generated page as a private draft
+  build edition get  Read language edition generation status by target page ID
+  build translate    Generate language edition; --input-json {expectedRevision,retryOf?}
+  research list      List product research; --product-id required
+  research get       Read product research; --product-id required
+  research run       Research product; --product-id and --input-json {id,locale} required
+  comment create     Add DOM comment; --page-id and --input-json {selection,body} required
+  comment update     Reply/resolve/reopen/delete/reanchor; --page-id --thread-id --input-json {version,action,body?,selection?}; viewers manage their own threads
+  comment agent      Request stored revision-scoped proposal; --page-id --thread-id --input-json {version}
+  comment apply      Accept stored proposal atomically; --page-id --thread-id --input-json {version}
+  revision list      A page's stored revisions.
+  revision restore   Restore a page to a stored revision.
+  unpublish          Take a published page off its destination and reset it to approved (managed sites only; the live URL starts returning the origin's response).
+  published list     Non-article pages Aeolo published (traffic attribution list).
 `,
 	"automation": `aeo automation <verb>
 
-  schedules         List visibility and content automation schedules
-  schedules set     Update an automation schedule
-  calendar          View upcoming scheduled runs (--month YYYY-MM)
-  # from the command registry — generated, do not edit by hand
-  schedules save    Save Automation schedules with every field the screen edits (per-destination target_channel_id, engines, articleLength, locales, reference, hero_sweep, research/locale task rows)
+  schedule list     List visibility and content automation schedules
+  schedule update   Update an automation schedule
+  calendar get      View upcoming scheduled runs (--month YYYY-MM)
 `,
-	"reports": `aeo reports <verb>
+	"report": `aeo report <verb>
 
-  monthly           Read stored monthly report (--month YYYY-MM | --start/--end, --time-zone)
-  check <checkId>   Read stored report for one visibility check
-  opportunities     Read top visibility + Search Console opportunities (--limit N)
-  share             Issue a protected share link for the Reports dashboard
-  snapshot          Freeze a rendered report (--type, --html, --access-mode, --password, --expires)
-  pdf               Download a PDF report (--month YYYY-MM)
-  delivery          Show email report delivery settings
-  layouts           List saved report layout presets
-  discover          List Discover research sessions
+  monthly get       Read stored monthly report (--month YYYY-MM | --start/--end, --time-zone)
+  check get <checkId>
+                    Read stored report for one visibility check
+  opportunity list  Read top visibility + Search Console opportunities (--limit N)
+  share create      Issue a protected share link for the Reports dashboard
+  snapshot create   Freeze a rendered report (--type, --html, --access-mode, --password, --expires)
+  pdf create        Download a PDF report (--month YYYY-MM)
+  delivery get      Show email report delivery settings
+  layout list       List saved report layout presets
+  discover list     List Discover research sessions
   # from the command registry — generated, do not edit by hand
-  pdf-html          Render self-contained HTML to an A4/Letter PDF via the server Playwright engine (SSRF-guarded, SHA-256 idempotent cache) and return a temporary signed download URL (1 hour)
-  delivery set      Turn report emails on/off and replace recipients, language and time zone
-  layout-create     Save a report layout preset (a report template): {name,spec:{version:2,blocks:[{id,type:"section",section,width:"full"|"half"}],only?:true,period?:"latest"|"this_month"|"last_month"|"last_7"|"last_30"|"last_90"}}
-  layout-update     Update a report layout preset
-  discover show     Read one Discover research session's stored findings, scores, demand data, URL audits, and shareable report links.
+  pdf-html create   Render self-contained HTML to an A4/Letter PDF via Playwright (SSRF-guarded) and return a signed download URL
+  delivery update   Turn report emails on/off and replace recipients, language and time zone
+  layout create     Save a report layout preset (a report template): {name,spec:{version:2,blocks:[{id,type:"section",section,width:"full"|"half"}],only?:true,period?:"latest"|"this_month"|"last_month"|"last_7"|"last_30"|"last_90"}}
+  layout update     Update a report layout preset
+  discover get      Read one Discover research session's stored findings, scores, demand data, URL audits, and shareable report links.
 `,
 	"team": `aeo team <verb>
 
-  show              Show your team, members, pending invitations, and joined teams
-  members           List members of the selected domain
+  get               Show your team, members, pending invitations, and joined teams
+  member list       List members of the selected domain
   invite            Invite a teammate (--email <email> --role editor|viewer)
-  role <userId>     Update teammate role (--role editor|viewer)
-  remove <userId>   Remove a teammate
-  invitations       List your pending team invitations
+  role update <userId>
+                    Update teammate role (--role editor|viewer)
+  delete <userId>   Remove a teammate
+  invitation list   List your pending team invitations
   rename            Rename your team (--name <name>)
   # from the command registry — generated, do not edit by hand
-  members invitations    Pending invitations of this domain (email, role, expiry)
-  invite-link            Create a one-time team invite link with no email and no mail
-  invite-cancel          Cancel a pending invitation to your team.
-  leave                  Leave a team you joined (owner_id from 'team show')
-  members invite         Invite to this domain only; for every domain of the team use 'team invite'
-  members invite-link    Create an invite link addressed to one email, without sending mail
-  members invite-cancel  Cancel a pending invitation.
-  members role           Change a member's role (owners only; the last owner cannot be demoted)
-  members remove         A team member is removed with 'team remove'
-  invitations decline    Decline an invitation addressed to the signed-in user.
-  invitations accept     Accept an invitation from its link token (joins that brand).
+  member invitation list     Pending invitations of this domain (email, role, expiry)
+  invite-link create         Create a one-time team invite link with no email and no mail
+  invite cancel              Cancel a pending invitation to your team.
+  leave                      Leave a team you joined (owner_id from 'team get')
+  member invite              Invite to this domain only; for every domain of the team use 'team invite'
+  member invite-link create  Create an invite link addressed to one email, without sending mail
+  member invite cancel       Cancel a pending invitation.
+  member role update         Change a member's role (owners only; the last owner cannot be demoted)
+  member delete              A team member is removed with 'team delete'
+  invitation decline         Decline an invitation addressed to the signed-in user.
+  invitation accept          Accept an invitation from its link token (joins that brand).
 `,
 	"account": `aeo account <verb>
 
-  whoami            Show signed-in user (email, tier, trial days)
-  subscription      Show current subscription, tier, and credit balance (--full)
-  ledger            Show credit ledger entries (--days 30, --full)
-  plans             Show purchasable plans and pricing
-  me                Show user profile metadata
-  chat-usage        Show agent chat usage meter for the selected domain
-  feedback <msg>    Send feedback or bug report to the Aeolo team
-  # from the command registry — generated, do not edit by hand
-  agency-request    Join the execution-agency matching waitlist (Earned Media early access)
+  get               Show signed-in account and domain summary (--full)
+  subscription get  Show current subscription, tier, and credit balance (--full)
+  ledger list       Show credit ledger entries (--days 30, --full)
+  plan list         Show purchasable plans and pricing
+  chat-usage get    Show agent chat usage meter for the selected domain
+  feedback create <message>
+                    Send feedback or bug report to the Aeolo team
 `,
 	"diag": `aeo diag <verb>
 
   report            Report CLI execution diagnostics (--command <cmd>, --status-code, --response-body, --context)
 `,
-	"screens": `aeo screens [<noun>]
+	"screen": `aeo screen <verb>
 
-  List dashboard-screen commands, optionally filtered by canonical noun.
+  list [<noun>]     List dashboard-screen commands, optionally filtered by canonical noun
 `,
 	"auth": `aeo auth <verb>
 
@@ -1488,39 +1471,39 @@ func main() {
 		}
 		fmt.Print(usage)
 
-	// ── domain ──
-	case "domain":
+	// ── brand ──
+	case "brand":
 		if len(args) < 2 || wantsHelp(args) {
-			printSubUsage("domain")
+			printSubUsage("brand")
 			return
 		}
 		switch args[1] {
 		case "switch":
 			if len(args) < 3 {
-				fmt.Fprintln(os.Stderr, "Usage: aeo domain switch <id>")
-				fmt.Fprintln(os.Stderr, "Run `aeo domain list` to see available domains.")
+				fmt.Fprintln(os.Stderr, "Usage: aeo brand switch <id>")
+				fmt.Fprintln(os.Stderr, "Run `aeo brand list` to see available brands.")
 				os.Exit(1)
 			}
 			cfg := readConfig()
 			cfg.DomainID = args[2]
 			writeConfig(cfg)
-			fmt.Printf("✓ Switched to domain %s\n", args[2])
+			fmt.Printf("✓ Switched to brand %s\n", args[2])
 		default:
 			proxyCommand(args, domainID)
 		}
 
-	// ── brand / visibility / traffic / seo / automation / reports / team / diag ──
-	case "brand", "visibility", "traffic", "seo", "automation", "reports", "team", "diag":
+	// ── visibility / traffic / seo / automation / report / team / diag ──
+	case "visibility", "traffic", "seo", "automation", "report", "team", "diag":
 		if len(args) < 2 || wantsHelp(args) {
 			printSubUsage(cmd)
 			return
 		}
 		proxyCommand(args, domainID)
 
-	// ── screens ──
-	case "screens":
+	// ── screen ──
+	case "screen":
 		if wantsHelp(args) {
-			printSubUsage("screens")
+			printSubUsage("screen")
 			return
 		}
 		proxyCommand(args, domainID)
@@ -1546,28 +1529,28 @@ func main() {
 			proxyCommand(args, domainID)
 		}
 
-	// ── sites ──
-	case "sites":
+	// ── site ──
+	case "site":
 		if len(args) < 2 || wantsHelp(args) {
-			printSubUsage("sites")
+			printSubUsage("site")
 			return
 		}
 		switch args[1] {
 		case "connect":
-			requireArg(args, 2, "aeo sites connect <id>")
+			requireArg(args, 2, "aeo site connect <id>")
 			connectChannel(args[2], domainID)
 		default:
 			proxyCommand(args, domainID)
 		}
 
-	// ── pages ──
-	case "pages":
+	// ── page ──
+	case "page":
 		runPagesCommand(args, domainID)
 
-	// ── images ──
-	case "images":
+	// ── image ──
+	case "image":
 		if len(args) < 2 || wantsHelp(args) {
-			printSubUsage("images")
+			printSubUsage("image")
 			return
 		}
 		switch args[1] {
@@ -1616,7 +1599,7 @@ func main() {
 		}
 		sub := args[1]
 		switch sub {
-		case "generate", "write":
+		case "generate":
 			prompt := findFlag(args, "--prompt")
 			if v := findFlag(args, "--prompt-file"); v != "" {
 				raw, err := os.ReadFile(v)
@@ -1653,9 +1636,27 @@ func main() {
 			requireArg(args, 2, "aeo content get <id>")
 			run(buildContentGetPath(args[2], args), "GET", nil, domainID)
 		case "review":
-			requireArg(args, 2, "aeo content review <id>")
-			run("/content/"+args[2]+"/review", "GET", nil, domainID)
-		case "review-run", "review-result", "approval", "approve":
+			if len(args) >= 3 && (args[2] == "run" || args[2] == "result") {
+				runContentReviewCommand(args, domainID)
+				return
+			}
+			if len(args) >= 3 && args[2] == "get" {
+				requireArg(args, 3, "aeo content review get <id>")
+				run("/content/"+args[3]+"/review", "GET", nil, domainID)
+				return
+			}
+			if len(args) == 2 {
+				fmt.Fprintln(os.Stderr, "Usage: aeo content review get <id> | run <id> --key <uuid> | result get <id>")
+				os.Exit(1)
+			}
+			proxyCommand(args, domainID)
+		case "approval":
+			if len(args) >= 3 && args[2] == "get" {
+				runContentReviewCommand(args, domainID)
+				return
+			}
+			proxyCommand(args, domainID)
+		case "approve":
 			runContentReviewCommand(args, domainID)
 		case "update":
 			requireArg(args, 2, "aeo content update <id>")
@@ -1783,7 +1784,7 @@ func main() {
 			applyEditionOf(importBody, args)
 			importJSON, _ := json.Marshal(importBody)
 			run("/content/import", "POST", importJSON, domainID)
-		case "topics":
+		case "topic":
 			if len(args) >= 3 && args[2] == "demand" {
 				if len(args) > 3 && args[3] == "run" {
 					raw := findFlag(args, "--max-credits")
@@ -1794,7 +1795,7 @@ func main() {
 					}
 				}
 				if len(args) > 3 && args[3] == "poll" && (len(args) < 5 || strings.TrimSpace(args[4]) == "" || strings.HasPrefix(args[4], "-")) {
-					fmt.Fprintln(os.Stderr, "Error: jobId required. Usage: aeo content topics demand poll <jobId>")
+					fmt.Fprintln(os.Stderr, "Error: jobId required. Usage: aeo content topic demand poll <jobId>")
 					os.Exit(1)
 				}
 			}
@@ -1807,14 +1808,18 @@ func main() {
 			}
 		}
 
-	// ── prompts ──
-	case "prompts":
+	// ── prompt ──
+	case "prompt":
 		if len(args) < 2 || wantsHelp(args) {
-			printSubUsage("prompts")
+			printSubUsage("prompt")
 			return
 		}
 		switch args[1] {
 		case "list":
+			if !carriesOnly(args, "--status") {
+				proxyCommand(args, domainID)
+				return
+			}
 			path, err := buildPromptsListPath(args)
 			if err != nil {
 				fmt.Fprintln(os.Stderr, "Error: "+err.Error())
@@ -1822,6 +1827,10 @@ func main() {
 			}
 			run(path, "GET", nil, domainID)
 		case "generate":
+			if !carriesOnly(args, "--count", "--languages", "--instruction") {
+				proxyCommand(args, domainID)
+				return
+			}
 			activeDomainID := domainID
 			if activeDomainID == "" {
 				activeDomainID = resolveCredentials().DomainID
@@ -1832,7 +1841,11 @@ func main() {
 				os.Exit(1)
 			}
 			runAPI("/score/prompts", "POST", body)
-		case "add":
+		case "create":
+			if !carriesOnly(args, "--prompt", "--prompts-json", "--language", "--stage", "--query-form", "--segment") {
+				proxyCommand(args, domainID)
+				return
+			}
 			lang := findFlag(args, "--language")
 			if lang == "" {
 				lang = "en"
@@ -1867,7 +1880,7 @@ func main() {
 			}, segments)
 			run("/prompts", "POST", body, domainID)
 		case "update":
-			requireArg(args, 2, "aeo prompts update <id>")
+			requireArg(args, 2, "aeo prompt update <id>")
 			if !carriesOnly(args, "--prompt", "--stage", "--query-form", "--status", "--segment") {
 				proxyCommand(args, domainID)
 				return
@@ -1885,7 +1898,7 @@ func main() {
 			}, splitCSV(findFlag(args, "--segment")))
 			run("/prompts/"+args[2], "PATCH", body, domainID)
 		case "delete":
-			requireArg(args, 2, "aeo prompts delete <id>")
+			requireArg(args, 2, "aeo prompt delete <id>")
 			run("/prompts/"+args[2], "DELETE", nil, domainID)
 		default:
 			proxyCommand(args, domainID)
@@ -2164,7 +2177,7 @@ func connectChannel(channelID, domainOverride string) {
 		did = creds.DomainID
 	}
 	if did == "" {
-		fmt.Fprintln(os.Stderr, "No domain set. Use --domain or run: aeo domain switch <id>")
+		fmt.Fprintln(os.Stderr, "No domain set. Use --domain or run: aeo brand switch <id>")
 		os.Exit(1)
 	}
 

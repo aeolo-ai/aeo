@@ -67,7 +67,11 @@ func TestContentApprovalCLI(t *testing.T) {
 					name := action + "/" + scope.name + "/" + placement
 					t.Run(name, func(t *testing.T) {
 						flagsFirst := placement != "after id"
-						argv := []string{"content", action}
+						actionTokens := []string{"content", action}
+						if action == "approval" {
+							actionTokens = []string{"content", "approval", "get"}
+						}
+						argv := append([]string{}, actionTokens...)
 						flags := append([]string{}, scope.flags...)
 						if action == "approve" {
 							if flagsFirst {
@@ -85,12 +89,12 @@ func TestContentApprovalCLI(t *testing.T) {
 						}
 						wantArgv := append([]string{}, argv...)
 						if placement == "before content" {
-							argv = append(append([]string{}, scope.flags...), "content", action)
-							argv = append(argv, wantArgv[2+len(scope.flags):]...)
+							argv = append(append([]string{}, scope.flags...), actionTokens...)
+							argv = append(argv, wantArgv[len(actionTokens)+len(scope.flags):]...)
 						} else if placement == "before verb" {
 							argv = append([]string{"content"}, scope.flags...)
-							argv = append(argv, action)
-							argv = append(argv, wantArgv[2+len(scope.flags):]...)
+							argv = append(argv, actionTokens[1:]...)
+							argv = append(argv, wantArgv[len(actionTokens)+len(scope.flags):]...)
 						} else if placement == "confirm before id" {
 							argv = []string{"content", "approve", "--confirm", strings.ToUpper(reviewTestID), "--fingerprint", approvalTestFingerprint}
 							argv = append(argv, scope.flags...)
@@ -237,7 +241,11 @@ func TestContentApprovalCLI(t *testing.T) {
 					_, _ = w.Write([]byte(`{"success":true}`))
 				}))
 				defer server.Close()
-				argv := append([]string{"content", tc.action}, tc.args...)
+				argv := []string{"content", tc.action}
+				if tc.action == "approval" {
+					argv = []string{"content", "approval", "get"}
+				}
+				argv = append(argv, tc.args...)
 				out, err := runCLI(server.URL, "env-domain", argv)
 				if err == nil || !strings.Contains(out, "Error: "+tc.want) {
 					t.Errorf("want local error %q, got %v: %s", tc.want, err, out)
@@ -271,7 +279,12 @@ func TestContentApprovalCLI(t *testing.T) {
 						_, _ = w.Write([]byte(`{"success":true}`))
 					}))
 					defer server.Close()
-					argv := append(append([]string{}, tc.prefix...), "content", action, reviewTestID)
+					actionTokens := []string{"content", action}
+					if action == "approval" {
+						actionTokens = []string{"content", "approval", "get"}
+					}
+					argv := append(append([]string{}, tc.prefix...), actionTokens...)
+					argv = append(argv, reviewTestID)
 					if action == "approve" {
 						argv = append(argv, "--fingerprint", approvalTestFingerprint, "--confirm")
 					}
@@ -298,6 +311,9 @@ func TestContentApprovalCLI(t *testing.T) {
 					}))
 					defer server.Close()
 					argv := []string{"content", action, reviewTestID}
+					if action == "approval" {
+						argv = []string{"content", "approval", "get", reviewTestID}
+					}
 					if action == "approve" {
 						argv = append(argv, "--fingerprint", approvalTestFingerprint, "--confirm")
 					}
@@ -320,7 +336,7 @@ func TestContentApprovalCLI(t *testing.T) {
 	t.Run("help", func(t *testing.T) {
 		for _, argv := range [][]string{{"--help"}, {"content", "--help"}} {
 			out, err := runCLI("http://127.0.0.1:1", "env-domain", argv)
-			if err != nil || !strings.Contains(out, "approval <id>") || !strings.Contains(out, "approve <id>") || !strings.Contains(out, "--fingerprint") || !strings.Contains(out, "--confirm") {
+			if err != nil || !strings.Contains(out, "approval get <id>") || !strings.Contains(out, "approve <id>") || !strings.Contains(out, "--fingerprint") || !strings.Contains(out, "--confirm") {
 				t.Fatalf("approval help missing: %v, %s", err, out)
 			}
 		}

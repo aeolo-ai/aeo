@@ -6,10 +6,10 @@ Document saves use the shared [role and review contract](document-roles.md). A `
 
 Document names and ownership: [canonical document roles](document-roles.md).
 
-## /aeo agent context — Show current agent context
+## /aeo brand get — Show current brand context
 
 ```bash
-aeo agent context
+aeo brand get
 ```
 
 Response: `text/markdown` — the default brand operating context used by the agent, including brand snapshot, Brand Notes, Content Strategy, Source Guide, publishing channels, measurement status, provenance, and warnings.
@@ -20,7 +20,7 @@ If empty or JSON error, suggest running setup and checking the domain ID.
 
 ## /aeo brand update — Update brand context fields
 
-1. Fetch current Agent/Brand Context with `aeo agent context` first (show it to the user)
+1. Fetch current Brand Context with `aeo brand get` first (show it to the user)
 2. Ask the user what they want to change
 3. Confirm before writing
 
@@ -48,27 +48,27 @@ aeo brand update --region=KR
 
 ### --region: the market prompts are measured in
 
-`prompts add` refuses to insert anything while `target_region` is null
+`prompt create` refuses to insert anything while `target_region` is null
 ("Set the domain target region before creating prompts"). `--region` is the
-only way to clear that block from the CLI/agent surface — `domain rescan` does
+only way to clear that block from the CLI/agent surface — `brand rescan` does
 **not** set it, and onboarding only fills it when the crawled site states a
 market it recognizes, so market-silent sites are born blocked.
 
 The value is handed to the measurement exit, so a wrong code does not error —
 it measures the wrong market. Confirm the market with the user before writing,
-and read the current value from `aeo agent context` (Identity → Measured
+and read the current value from `aeo brand get` (Identity → Measured
 Market) first.
 
 `aeo visibility run --location <code>` overrides the region for a
 single run without changing the stored value.
 
-> Canonical form is `aeo brand update` (under the `brand` noun); use `aeo domain setup` for onboarding status.
+> Canonical form is `aeo brand update` (under the `brand` noun); use `aeo brand setup get` for onboarding status.
 
 Partial update — unset fields are preserved.
 
 ### Brand Understanding lists: voice, competitors, CEPs
 
-These are the parts of `aeo agent context` a scan infers and an operator most
+These are the parts of `aeo brand get` a scan infers and an operator most
 often has to correct. Each JSON flag **replaces its whole list**; `'[]'` clears
 it. Malformed JSON is refused, never dropped. Show the before/after and get an
 explicit yes first (canonical-memory write).
@@ -82,17 +82,17 @@ aeo brand update --value-proposition "..." --description "..."
 
 Where each lands:
 
-- `--voice-json`: the tone the agent context, writing job and research read
+- `--voice-json`: the tone the brand context, writing job and research read
   (`analysis_data...brandKnowledge.brandTone`) plus `brand_snapshot.identity.brandTone`
   (market map). Needs an onboarding preview; a crawled channel style reference,
   when mounted, still outranks it in writing.
 - `--competitors-json`: `brand_snapshot.competitors` (source `manual`), mirrored
-  into the legacy lists a `domain rescan` would otherwise restore from. This is
+  into the legacy lists a `brand rescan` would otherwise restore from. This is
   not the visibility tracking list (`tracked_competitors`).
 - `--ceps-json`: `brand_snapshot.marketing.ceps`.
 - `--description`: `brand_snapshot.identity.oneLineDescription`.
 
-The keys in `--voice-json` match what `agent context` prints (Tone / Voice / Do
+The keys in `--voice-json` match what `brand get` prints (Tone / Voice / Do
 / Avoid); the stored names (`primaryTone`, `voiceCharacteristics`, `dos`,
 `donts`) are accepted too.
 
@@ -115,14 +115,14 @@ Replace placeholders before saving. Do not paste tone/reference dumps, strategy,
 
 ---
 
-## /aeo prompts list — List prompts grouped by stage
+## /aeo prompt list — List prompts grouped by stage
 
 ```bash
-aeo prompts list
-aeo prompts list --status tracked
+aeo prompt list
+aeo prompt list --status tracked
 ```
 
-> Bare `aeo prompts` also lists, but the explicit `list` verb is clearest.
+> Always pass `list`: `aeo prompt list`.
 
 Response: `text/markdown` — table grouped by stage (foundational → comparison → use-case → implementation), showing language, query form, prompt text, visibility score, and last checked date.
 
@@ -135,11 +135,11 @@ After displaying:
 
 ---
 
-## /aeo prompts generate — Generate and save a prompt set
+## /aeo prompt generate — Generate and save a prompt set
 
 ```bash
-aeo prompts generate
-aeo prompts generate --count 12 --languages en,ko --instruction "Prioritize comparison prompts."
+aeo prompt generate
+aeo prompt generate --count 12 --languages en,ko --instruction "Prioritize comparison prompts."
 ```
 
 Generates a stage-balanced CEP prompt set from the active domain's saved brand context and immediately persists the result as tracked Prompts. This is free, but it is still a write action: show the requested languages/count/instruction and get explicit confirmation before running it.
@@ -154,24 +154,24 @@ Accepted flags:
 
 The terminal binary calls the dashboard's authenticated `POST /score/prompts` REST endpoint directly. The agent command uses the connector surface; both reach the same server-side generation and persistence implementation.
 
-If the command reports `Run brand analysis first`, complete Brand Understanding before retrying. After success, review the generated set with `aeo prompts list` before starting a visibility check.
+If the command reports `Run brand analysis first`, complete Brand Understanding before retrying. After success, review the generated set with `aeo prompt list` before starting a visibility check.
 
 ---
 
-## /aeo prompts add — Add manual prompts
+## /aeo prompt create — Add manual prompts
 
 Ask the user for the prompt details, then run:
 
 ```bash
-aeo prompts add --prompt="best project management tools" --stage=comparison --language=en --segment foo,bar
+aeo prompt create --prompt="best project management tools" --stage=comparison --language=en --segment foo,bar
 ```
 
 ### Adding several at once
 
-**Whenever you have more than one prompt, send them in a single call** — pass a JSON array instead of calling `add` repeatedly (max 30 per call):
+**Whenever you have more than one prompt, send them in a single call** — pass a JSON array instead of calling `create` repeatedly (max 30 per call):
 
 ```bash
-aeo prompts add --prompts-json='[
+aeo prompt create --prompts-json='[
   {"prompt":"best project management tools","stage":"comparison"},
   {"prompt":"what is a kanban board","stage":"foundational"},
   {"prompt":"how do I migrate off jira","stage":"implementation"}
@@ -181,10 +181,10 @@ aeo prompts add --prompts-json='[
 Entries may be objects or plain strings. Per-item keys win; the top-level `--stage`/`--language`/`--query-form`/`--segment` flags fill in whatever an item omits:
 
 ```bash
-aeo prompts add --language=ko --stage=comparison --prompts-json='["노션 vs 에어테이블","먼데이 vs 아사나"]'
+aeo prompt create --language=ko --stage=comparison --prompts-json='["노션 vs 에어테이블","먼데이 vs 아사나"]'
 ```
 
-Accepted flags (binary `aeo prompts add`):
+Accepted flags (binary `aeo prompt create`):
 
 | Flag | Type | Required | Default | Example |
 |------|------|----------|---------|---------|
@@ -203,10 +203,10 @@ Confirm the details with the user before submitting. After success, suggest runn
 
 ---
 
-## /aeo prompts update — Edit an existing prompt
+## /aeo prompt update — Edit an existing prompt
 
 ```bash
-aeo prompts update <promptId> --prompt="updated text" --stage=use-case
+aeo prompt update <promptId> --prompt="updated text" --stage=use-case
 ```
 
 Accepted flags (all optional, at least one required):
@@ -220,20 +220,20 @@ Accepted flags (all optional, at least one required):
 | `--status` | `tracked` \| `untracked` | Toggle measurement tracking |
 | `--regions` | comma-separated market codes (`US,GB`) | Standing target markets: the prompt is asked once **per market** on every check (one slot, credits = measurements). Replaces the whole list; the single-market spelling `--region US` also works |
 
-Use `/aeo prompts list` first to get the prompt ID. Confirm with user before updating.
+Use `/aeo prompt list` first to get the prompt ID. Confirm with user before updating.
 
 After a text update, the response returns the stored Prompt text and its new revision. There is no separate canonical/localized text to update.
 
 ---
 
-## /aeo prompts delete — Delete a prompt (soft delete)
+## /aeo prompt delete — Delete a prompt (soft delete)
 
-1. Run `/aeo prompts list` to show current prompts with IDs
+1. Run `/aeo prompt list` to show current prompts with IDs
 2. Ask the user to confirm which prompt(s) to delete
 3. Show the list and ask "Proceed?" before calling DELETE
 
 ```bash
-aeo prompts delete <promptId>
+aeo prompt delete <promptId>
 ```
 
 Response: `{ success: true, deleted: { id, canonical } }`
@@ -244,29 +244,29 @@ Response: `{ success: true, deleted: { id, canonical } }`
 
 ---
 
-## Domain selection & audit
+## Brand selection & audit
 
-### /aeo domain list
+### /aeo brand list
 
 ```bash
-aeo domain list
+aeo brand list
 ```
 
-Shows all domains the user has access to (owner + member). Useful for multi-domain setups.
+Shows all brands the user has access to (owner + member). Useful for multi-brand setups.
 
-### /aeo domain switch
+### /aeo brand switch
 
 ```bash
-aeo domain switch [id]
+aeo brand switch [id]
 ```
 
-Requires a domain ID. Run `aeo domain list` first to find the ID. The selected
-domain is persisted in `~/.config/aeo/config.json`.
+Requires a brand/domain ID. Run `aeo brand list` first to find the ID. The selected
+brand is persisted in `~/.config/aeo/config.json`.
 
-### /aeo seo audit
+### /aeo seo audit get
 
 ```bash
-aeo seo audit
+aeo seo audit get
 ```
 
 Response: `text/markdown` — audit scores and recommendations.

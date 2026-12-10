@@ -47,7 +47,7 @@ func TestFollowAgentTurnReadsUntilDone(t *testing.T) {
 	if err != nil || !strings.HasPrefix(out, "Done.") {
 		t.Fatalf("out %q err %v", out, err)
 	}
-	if len(calls) != 2 || !reflect.DeepEqual(calls[0], []string{"agent", "result", "turn_1"}) {
+	if len(calls) != 2 || !reflect.DeepEqual(calls[0], []string{"agent", "result", "get", "turn_1"}) {
 		t.Fatalf("calls %v", calls)
 	}
 }

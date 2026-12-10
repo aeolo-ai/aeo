@@ -7,26 +7,26 @@ import (
 	"strings"
 )
 
-const pagesUsage = `aeo pages <command> --domain <domain> --channel-id <channel>
+const pagesUsage = `aeo page <command> --domain <domain> --channel-id <channel>
 
 Active Custom domain members: read and comment. Owners/editors: create and edit.
 Private page changes do not publish. All operations use the shared Pages service.
 
-  access | channels | list [--trash true]
-  get | elements | inspect <pageId> [--revision N]
+  access get | channel list | list [--trash true]
+  get | element list | inspect <pageId> [--revision N]
   create | preview                         --input-file request.json
-  update | edit | editions | review <id>    --input-file request.json
-  publication <id>                         read publication state and URL
+  update | edit | edition create | review <id> --input-file request.json
+  publication get <id>                     read publication state and URL
   publish <id>                             --input-file request.json
   trash | restore <id>                     --input-file request.json
-  builds list | get <jobId> | edition <pageId>
-  builds analyze | generate <id> | apply <id> | translate <id>
-  research list | get <id> | start          --product-id <id>
-  comments list | create | update | agent | apply
-                                            --page-id <id> [--thread-id <id>]
+  build list | get <jobId> | edition get <pageId>
+  build analyze | generate <id> | apply <id> | translate <id>
+  research list | get <id> | run           --product-id <id>
+  comment list | create | update | agent | apply
+                                           --page-id <id> [--thread-id <id>]
 
 Mutation bodies: --input-file <JSON file> or --input-json '<JSON>'.
-Use elements to obtain a revision-bound DOM selection before edit/comment create.
+Use element list to obtain a revision-bound DOM selection before edit/comment create.
 Use get to obtain expectedRevision before update/review/publish/trash/restore.
 Publish sends the reviewed revision to WordPress, Shopify, or managed proxy.
 Read publication state before retrying; reviewed status alone is not publication.
