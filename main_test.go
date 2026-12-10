@@ -1,165 +1,24 @@
 package main
 
 import (
-	"encoding/json"
-	"io"
-	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
 
-func TestBuildPromptsListPath(t *testing.T) {
-	tests := []struct {
-		name    string
-		args    []string
-		want    string
-		wantErr bool
-	}{
-		{name: "unfiltered", args: []string{"prompt", "list"}, want: "/prompts"},
-		{name: "tracked", args: []string{"prompt", "list", "--status", "tracked"}, want: "/prompts?status=tracked"},
-		{name: "untracked", args: []string{"prompt", "list", "--status=untracked"}, want: "/prompts?status=untracked"},
-		{name: "invalid", args: []string{"prompt", "list", "--status", "paused"}, wantErr: true},
+func TestWithBodyText(t *testing.T) {
+	gotBodySpace := withBodyText([]string{"content", "update", "c1", "--body-file", "/tmp/b.md", "--title", "T"}, "<p>Body</p>")
+	wantBody := []string{"content", "update", "c1", "--title", "T", "--body", "<p>Body</p>"}
+	if !reflect.DeepEqual(gotBodySpace, wantBody) {
+		t.Fatalf("withBodyText(space): got %v, want %v", gotBodySpace, wantBody)
 	}
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got, err := buildPromptsListPath(tt.args)
-			if tt.wantErr {
-				if err == nil {
-					t.Fatal("expected an error")
-				}
-				return
-			}
-			if err != nil {
-				t.Fatalf("unexpected error: %v", err)
-			}
-			if got != tt.want {
-				t.Fatalf("got %q, want %q", got, tt.want)
-			}
-		})
-	}
-}
-
-func TestBuildPromptsGenerateBody(t *testing.T) {
-	body, err := buildPromptsGenerateBody([]string{
-		"prompt", "generate",
-		"--count", "12",
-		"--languages", "en, ko,en",
-		"--instruction", "Prioritize comparison prompts.",
-	}, "domain-1")
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-
-	var got map[string]any
-	if err := json.Unmarshal(body, &got); err != nil {
-		t.Fatalf("invalid JSON: %v", err)
-	}
-	if got["domainId"] != "domain-1" {
-		t.Fatalf("got domainId %#v", got["domainId"])
-	}
-	languages, ok := got["languages"].([]any)
-	if !ok || len(languages) != 2 || languages[0] != "en" || languages[1] != "ko" {
-		t.Fatalf("got languages %#v", got["languages"])
-	}
-	if got["instruction"] != "Prioritize comparison prompts. Aim for about 12 prompts." {
-		t.Fatalf("got instruction %#v", got["instruction"])
-	}
-}
-
-func TestBuildPromptsGenerateBodyRejectsInvalidInput(t *testing.T) {
-	tests := []struct {
-		name     string
-		args     []string
-		domainID string
-	}{
-		{name: "missing domain", args: []string{"prompt", "generate"}},
-		{name: "zero count", args: []string{"prompt", "generate", "--count", "0"}, domainID: "domain-1"},
-		{name: "invalid count", args: []string{"prompt", "generate", "--count", "many"}, domainID: "domain-1"},
-		{name: "empty languages", args: []string{"prompt", "generate", "--languages", ",,"}, domainID: "domain-1"},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if _, err := buildPromptsGenerateBody(tt.args, tt.domainID); err == nil {
-				t.Fatal("expected an error")
-			}
-		})
-	}
-}
-
-func TestCallAPIOnceUsesDirectScoreEndpoint(t *testing.T) {
-	var gotPath string
-	var gotAuthorization string
-	var gotClientVersion string
-	var gotBody []byte
-
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		gotPath = r.URL.Path
-		gotAuthorization = r.Header.Get("Authorization")
-		gotClientVersion = r.Header.Get("X-Client-Version")
-		gotBody, _ = io.ReadAll(r.Body)
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"promptCount":1,"persisted":true}`))
-	}))
-	defer server.Close()
-
-	t.Setenv("AEOLO_API_BASE", server.URL)
-	t.Setenv("AEOLO_API_KEY", "test-token")
-
-	body := []byte(`{"domainId":"domain-1"}`)
-	if _, err := callAPIOnce("/score/prompts", http.MethodPost, body); err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if gotPath != "/score/prompts" {
-		t.Fatalf("got path %q, want /score/prompts", gotPath)
-	}
-	if gotAuthorization != "Bearer test-token" {
-		t.Fatalf("got authorization %q", gotAuthorization)
-	}
-	if gotClientVersion != version {
-		t.Fatalf("got client version %q, want %q", gotClientVersion, version)
-	}
-	if string(gotBody) != string(body) {
-		t.Fatalf("got body %s, want %s", gotBody, body)
-	}
-}
-
-func TestTopicMutationBody(t *testing.T) {
-	body, err := topicMutationBody([]string{"--revision", "3", "--name", "Active Sun"}, "")
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	var got map[string]any
-	if err := json.Unmarshal(body, &got); err != nil {
-		t.Fatalf("invalid JSON: %v", err)
-	}
-	if got["revision"] != float64(3) || got["name"] != "Active Sun" {
-		t.Fatalf("unexpected body: %#v", got)
-	}
-
-	if _, err := topicMutationBody([]string{"--name", "Active Sun"}, ""); err == nil {
-		t.Fatal("expected missing revision error")
-	}
-	if _, err := topicMutationBody([]string{"--revision", "3"}, ""); err == nil {
-		t.Fatal("expected missing update fields error")
-	}
-}
-
-func TestTopicArchiveBody(t *testing.T) {
-	body, err := topicMutationBody([]string{"--revision=4"}, "archived")
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	var got map[string]any
-	if err := json.Unmarshal(body, &got); err != nil {
-		t.Fatalf("invalid JSON: %v", err)
-	}
-	if got["revision"] != float64(4) || got["status"] != "archived" {
-		t.Fatalf("unexpected body: %#v", got)
+	gotBodyEq := withBodyText([]string{"content", "update", "c1", "--body-file=/tmp/b.md", "--body=old", "--title", "T"}, "<p>New</p>")
+	wantBodyEq := []string{"content", "update", "c1", "--title", "T", "--body", "<p>New</p>"}
+	if !reflect.DeepEqual(gotBodyEq, wantBodyEq) {
+		t.Fatalf("withBodyText(equals): got %v, want %v", gotBodyEq, wantBodyEq)
 	}
 }
 

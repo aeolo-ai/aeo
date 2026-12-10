@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -228,32 +227,6 @@ func callConnectorOnce(path, method string, body []byte, domainOverride string) 
 	return callAuthenticatedJSON(reqURL, method, body, creds.APIKey)
 }
 
-// callAPI targets the authenticated dashboard REST surface instead of the
-// connector namespace. Use this only when a CLI command intentionally shares
-// the dashboard contract (for example POST /score/prompts).
-func callAPI(path, method string, body []byte) (string, error) {
-	out, err := callAPIOnce(path, method, body)
-	if err != nil && strings.Contains(err.Error(), "Invalid or expired access token") {
-		cfg := readConfig()
-		if cfg.RefreshToken != "" {
-			cfg.AccessToken = ""
-			apiBase := envOr("AEOLO_API_BASE", strOr(cfg.APIBase, "https://api.aeolo.io"))
-			if ensureFreshAccessToken(apiBase, &cfg) != "" {
-				return callAPIOnce(path, method, body)
-			}
-		}
-	}
-	return out, err
-}
-
-func callAPIOnce(path, method string, body []byte) (string, error) {
-	creds := resolveCredentials()
-	if creds.APIKey == "" {
-		return "", fmt.Errorf("not authenticated. Run: aeo auth login")
-	}
-	return callAuthenticatedJSON(creds.APIBase+path, method, body, creds.APIKey)
-}
-
 func callAuthenticatedJSON(reqURL, method string, body []byte, apiKey string) (string, error) {
 	var bodyReader io.Reader
 	if body != nil {
@@ -392,14 +365,6 @@ func run(path, method string, body []byte, domainID string) {
 	fmt.Println(result)
 }
 
-func runAPI(path, method string, body []byte) {
-	result, err := callAPI(path, method, body)
-	if err != nil {
-		failCommand(err, os.Args[1:])
-	}
-	fmt.Println(result)
-}
-
 // liftLeadingDomainFlag takes a global `-d/--domain <id>` that sits in front of
 // the command off argv and returns it separately. Dispatch reads args[0] as the
 // noun, so `aeo -d X content update <id> --patch ...` used to land on the
@@ -457,44 +422,39 @@ func hasFlag(args []string, names ...string) bool {
 	return false
 }
 
-// carriesOnly reports whether every --flag in args is one a native REST body
-// carries. The registry advertises more flags than these hand-built bodies hold,
-// and a flag the body drops is a silent no-op: `visibility check run --location
-// JP` measured the brand's default market. A command with any other flag hands
-// its whole argv to the router, which reads every registry flag. The native path
-// stays for the flags it knows so its JSON output does not change under scripts.
-func carriesOnly(args []string, known ...string) bool {
-	allowed := map[string]bool{"--domain": true, "-d": true}
-	for _, name := range known {
-		allowed[name] = true
-	}
-	for _, arg := range args {
-		if !strings.HasPrefix(arg, "-") {
-			continue
-		}
-		name, _, _ := strings.Cut(arg, "=")
-		if !allowed[name] {
-			return false
-		}
-	}
-	return true
-}
-
-// withPromptText replaces --prompt / --prompt-file with --prompt <text>, for
-// argv that goes to the router: the server cannot read a local file.
-func withPromptText(args []string, prompt string) []string {
+// replaceFileFlag strips pairs of flags (e.g. --prompt / --prompt-file) and
+// appends flagName value so argv can safely cross /execute (no local filesystem access server-side).
+func replaceFileFlag(args []string, flagName, value string, stripNames ...string) []string {
 	out := make([]string, 0, len(args)+2)
 	for i := 0; i < len(args); i++ {
 		name, _, inline := strings.Cut(args[i], "=")
-		if name == "--prompt" || name == "--prompt-file" {
-			if !inline {
-				i++ // skip the value
+		matched := false
+		for _, s := range stripNames {
+			if name == s {
+				matched = true
+				break
+			}
+		}
+		if matched {
+			if !inline && i+1 < len(args) {
+				i++
 			}
 			continue
 		}
 		out = append(out, args[i])
 	}
-	return append(out, "--prompt", prompt)
+	return append(out, flagName, value)
+}
+
+// withPromptText replaces --prompt / --prompt-file with --prompt <text>, for
+// argv that goes to the router: the server cannot read a local file.
+func withPromptText(args []string, prompt string) []string {
+	return replaceFileFlag(args, "--prompt", prompt, "--prompt", "--prompt-file")
+}
+
+// withBodyText replaces --body / --body-file with --body <text> for /execute.
+func withBodyText(args []string, body string) []string {
+	return replaceFileFlag(args, "--body", body, "--body", "--body-file")
 }
 
 func wantsHelp(args []string) bool {
@@ -592,152 +552,6 @@ func applyEditionOf(body map[string]any, args []string) {
 	if v := findFlag(args, "--edition-of"); v != "" {
 		body["editionOf"] = v
 	}
-}
-
-// buildPromptJSON merges plain string fields with an optional segment_tags
-// array. Empty tag slice is omitted; a non-nil slice replaces tags on update.
-func buildPromptJSON(fields map[string]string, tags []string) []byte {
-	out := make(map[string]any)
-	for k, v := range fields {
-		if v != "" {
-			out[k] = v
-		}
-	}
-	if tags != nil {
-		out["segment_tags"] = tags
-	}
-	data, _ := json.Marshal(out)
-	return data
-}
-
-// buildPromptsBatchJSON converts a --prompts-json array into the API's
-// {"items": [...]} batch body. Entries may be plain strings or objects, and the
-// top-level --stage/--language/--query-form/--segment flags fill per-item gaps.
-// JSON rather than CSV because prompt text routinely contains commas.
-func buildPromptsBatchJSON(raw string, defaults map[string]string, tags []string) ([]byte, error) {
-	var entries []any
-	if err := json.Unmarshal([]byte(raw), &entries); err != nil {
-		return nil, fmt.Errorf(`--prompts-json must be a JSON array, e.g. '[{"prompt":"best crm for startups","stage":"comparison"}]'`)
-	}
-	if len(entries) == 0 {
-		return nil, fmt.Errorf("--prompts-json is empty")
-	}
-
-	items := make([]map[string]any, 0, len(entries))
-	for i, entry := range entries {
-		item := map[string]any{}
-
-		switch v := entry.(type) {
-		case string:
-			item["prompt"] = strings.TrimSpace(v)
-		case map[string]any:
-			for _, key := range []string{"prompt", "localized_prompt", "canonical"} {
-				if s, ok := v[key].(string); ok && strings.TrimSpace(s) != "" {
-					item["prompt"] = strings.TrimSpace(s)
-					break
-				}
-			}
-			for _, key := range []string{"stage", "language", "query_form"} {
-				if s, ok := v[key].(string); ok && strings.TrimSpace(s) != "" {
-					item[key] = strings.TrimSpace(s)
-				}
-			}
-			if arr, ok := v["segment_tags"].([]any); ok {
-				itemTags := []string{}
-				for _, x := range arr {
-					if s, ok := x.(string); ok && strings.TrimSpace(s) != "" {
-						itemTags = append(itemTags, strings.TrimSpace(s))
-					}
-				}
-				item["segment_tags"] = itemTags
-			}
-		default:
-			return nil, fmt.Errorf("--prompts-json[%d] must be a string or an object", i)
-		}
-
-		if s, ok := item["prompt"].(string); !ok || s == "" {
-			return nil, fmt.Errorf(`--prompts-json[%d] is missing "prompt"`, i)
-		}
-
-		for key, val := range defaults {
-			if val == "" {
-				continue
-			}
-			if _, ok := item[key]; !ok {
-				item[key] = val
-			}
-		}
-		if _, ok := item["segment_tags"]; !ok && tags != nil {
-			item["segment_tags"] = tags
-		}
-
-		items = append(items, item)
-	}
-
-	data, err := json.Marshal(map[string]any{"items": items})
-	if err != nil {
-		return nil, fmt.Errorf("failed to encode --prompts-json")
-	}
-	return data, nil
-}
-
-// splitCSV trims and dedupes a comma-separated string; empty input → nil so
-// callers can distinguish "no flag passed" from "explicit empty list".
-func splitCSV(raw string) []string {
-	if raw == "" {
-		return nil
-	}
-	seen := make(map[string]bool)
-	var out []string
-	for _, p := range strings.Split(raw, ",") {
-		p = strings.TrimSpace(p)
-		if p == "" || seen[p] {
-			continue
-		}
-		seen[p] = true
-		out = append(out, p)
-	}
-	return out
-}
-
-func buildPromptsListPath(args []string) (string, error) {
-	status := findFlag(args, "--status")
-	if status == "" {
-		return "/prompts", nil
-	}
-	if status != "tracked" && status != "untracked" {
-		return "", fmt.Errorf("--status must be tracked or untracked")
-	}
-	return "/prompts?status=" + url.QueryEscape(status), nil
-}
-
-func buildPromptsGenerateBody(args []string, domainID string) ([]byte, error) {
-	if domainID == "" {
-		return nil, fmt.Errorf("domain ID required. Set AEOLO_DOMAIN_ID or use --domain")
-	}
-
-	body := map[string]any{"domainId": domainID}
-	if raw := findFlag(args, "--languages"); raw != "" {
-		languages := splitCSV(raw)
-		if len(languages) == 0 {
-			return nil, fmt.Errorf("--languages must contain at least one language")
-		}
-		body["languages"] = languages
-	}
-
-	instruction := strings.TrimSpace(findFlag(args, "--instruction"))
-	if raw := findFlag(args, "--count"); raw != "" {
-		count, err := strconv.Atoi(raw)
-		if err != nil || count <= 0 {
-			return nil, fmt.Errorf("--count must be a positive integer")
-		}
-		instruction = strings.TrimSpace(fmt.Sprintf("%s Aim for about %d prompts.", instruction, count))
-	}
-	if instruction != "" {
-		body["instruction"] = instruction
-	}
-
-	return json.Marshal(body)
 }
 
 // ── Main ────────────────────────────────────────────────────────────────────
@@ -1302,32 +1116,6 @@ func printSubUsage(cmd string) {
 	}
 }
 
-// buildContentGetPath narrows what a read pulls back.
-//
-// The default is the whole article, and for an agent checking one paragraph
-// that is thousands of characters of input window spent on text it will not
-// use — the one budget that cannot be topped up. --blocks lists the article as
-// addressable blocks, --block returns one of them verbatim (and a block's
-// source is exactly what a --patch anchor needs), --head returns metadata plus
-// a short preview for a state check.
-func buildContentGetPath(id string, args []string) string {
-	path := "/content/" + id
-	params := url.Values{}
-	if hasFlag(args, "--head") {
-		params.Set("head", "true")
-	}
-	if hasFlag(args, "--blocks") {
-		params.Set("blocks", "true")
-	}
-	if v := findFlag(args, "--block"); v != "" {
-		params.Set("block", v)
-	}
-	if len(params) == 0 {
-		return path
-	}
-	return path + "?" + params.Encode()
-}
-
 // confirmPatch shows the exact rewrite and waits for a yes.
 //
 // Returns true without prompting when --yes is passed or stdin is not a
@@ -1371,48 +1159,6 @@ func truncateForPrompt(value string) string {
 		return collapsed
 	}
 	return collapsed[:max] + "…"
-}
-
-func positiveIntFlag(args []string, name string, required bool) (int, bool, error) {
-	raw := findFlag(args, name)
-	if raw == "" {
-		if required {
-			return 0, false, fmt.Errorf("%s is required", name)
-		}
-		return 0, false, nil
-	}
-	value, err := strconv.Atoi(raw)
-	if err != nil || value <= 0 {
-		return 0, false, fmt.Errorf("%s must be a positive integer", name)
-	}
-	return value, true, nil
-}
-
-func topicMutationBody(args []string, status string) ([]byte, error) {
-	revision, _, err := positiveIntFlag(args, "--revision", true)
-	if err != nil {
-		return nil, err
-	}
-	body := map[string]any{"revision": revision}
-	if status != "" {
-		body["status"] = status
-	} else {
-		if hasFlag(args, "--name") {
-			name := strings.TrimSpace(findFlag(args, "--name"))
-			if name == "" {
-				return nil, fmt.Errorf("--name cannot be empty")
-			}
-			body["name"] = name
-		}
-		if hasFlag(args, "--description") {
-			body["description"] = findFlag(args, "--description")
-		}
-		if len(body) == 1 {
-			return nil, fmt.Errorf("--name or --description is required")
-		}
-	}
-	data, _ := json.Marshal(body)
-	return data, nil
 }
 
 func main() {
@@ -1584,27 +1330,10 @@ func main() {
 				fmt.Fprintln(os.Stderr, "Error: --prompt or --prompt-file is required")
 				os.Exit(1)
 			}
-			if !carriesOnly(args, "--prompt", "--prompt-file", "--media", "--language", "--channel-voice-reference",
-				"--target-channel", "--channel", "--folder", "--folder-id") {
-				proxyCommand(withPromptText(args, prompt), domainID)
-				return
-			}
-			body := map[string]any{"prompt": prompt}
-			if v := findFlag(args, "--media"); v != "" {
-				body["media"] = v
-			}
-			if v := findFlag(args, "--language"); v != "" {
-				body["language"] = v
-			}
-			if v := findFlag(args, "--channel-voice-reference"); v != "" {
-				body["channelVoiceReference"] = v
-			}
-			applyWritingDestination(body, args)
-			b, _ := json.Marshal(body)
-			run("/content/writing-jobs", "POST", b, domainID)
+			proxyCommand(withPromptText(args, prompt), domainID)
 		case "get":
 			requireArg(args, 2, "aeo content get <id>")
-			run(buildContentGetPath(args[2], args), "GET", nil, domainID)
+			proxyCommand(args, domainID)
 		case "review":
 			if len(args) >= 3 && (args[2] == "run" || args[2] == "result") {
 				runContentReviewCommand(args, domainID)
@@ -1612,7 +1341,7 @@ func main() {
 			}
 			if len(args) >= 3 && args[2] == "get" {
 				requireArg(args, 3, "aeo content review get <id>")
-				run("/content/"+args[3]+"/review", "GET", nil, domainID)
+				proxyCommand(args, domainID)
 				return
 			}
 			if len(args) == 2 {
@@ -1630,74 +1359,27 @@ func main() {
 			runContentReviewCommand(args, domainID)
 		case "update":
 			requireArg(args, 2, "aeo content update <id>")
-			body := map[string]any{}
-			if v := findFlag(args, "--status"); v != "" {
-				body["status"] = v
-			}
-			if v := findFlag(args, "--deploy-status"); v != "" {
-				body["deploy_status"] = v
-			}
-			if v := findFlag(args, "--title"); v != "" {
-				body["title"] = v
-			}
-			if v := findFlag(args, "--meta-description"); v != "" {
-				body["meta_description"] = v
-			}
-			if v := findFlag(args, "--keywords"); v != "" {
-				var kw []string
-				for _, k := range strings.Split(v, ",") {
-					if t := strings.TrimSpace(k); t != "" {
-						kw = append(kw, t)
-					}
-				}
-				body["target_keywords"] = kw
-			}
+			nextArgs := args
 			if v := findFlag(args, "--body-file"); v != "" {
 				raw, err := os.ReadFile(v)
 				if err != nil {
 					fmt.Fprintf(os.Stderr, "Error reading body file: %s\n", err)
 					os.Exit(1)
 				}
-				body["content"] = string(raw)
+				nextArgs = withBodyText(args, string(raw))
 			}
-			if v := findFlag(args, "--body"); v != "" {
-				body["content"] = v
-			}
-			if v := findFlag(args, "--patch"); v != "" {
+			if v := findFlag(nextArgs, "--patch"); v != "" {
 				parts := strings.SplitN(v, ">>>", 2)
 				if len(parts) != 2 {
 					fmt.Fprintf(os.Stderr, "Error: --patch format must be \"search>>>replace\"\n")
 					os.Exit(1)
 				}
-				if !confirmPatch(parts[0], parts[1], args) {
+				if !confirmPatch(parts[0], parts[1], nextArgs) {
 					fmt.Fprintln(os.Stderr, "Cancelled — nothing was written.")
 					os.Exit(1)
 				}
-				body["patches"] = []map[string]string{{"search": parts[0], "replace": parts[1]}}
 			}
-			clearThumb := false
-			for _, a := range args {
-				if a == "--clear-thumbnail" {
-					clearThumb = true
-					break
-				}
-			}
-			if clearThumb {
-				body["thumbnail_url"] = nil
-			} else if v := findFlag(args, "--thumbnail-url"); v != "" {
-				body["thumbnail_url"] = v
-			}
-			if v := findFlag(args, "--target-channel", "--channel"); v != "" {
-				body["target_channel_id"] = v
-			}
-			if v := findFlag(args, "--folder"); v != "" {
-				body["hosted_folder_path"] = v
-			}
-			if v := findFlag(args, "--folder-id"); v != "" {
-				body["hosted_folder_id"] = v
-			}
-			data, _ := json.Marshal(body)
-			run("/content/"+args[2], "PATCH", data, domainID)
+			proxyCommand(nextArgs, domainID)
 		case "import":
 			title := findFlag(args, "--title")
 			if title == "" {
@@ -1772,7 +1454,7 @@ func main() {
 			proxyCommand(args, domainID)
 		default:
 			if len(sub) == 36 && strings.Count(sub, "-") == 4 {
-				run("/content/"+sub, "GET", nil, domainID)
+				proxyCommand(append([]string{"content", "get"}, args[1:]...), domainID)
 			} else {
 				proxyCommand(args, domainID)
 			}
@@ -1784,95 +1466,7 @@ func main() {
 			printSubUsage("prompt")
 			return
 		}
-		switch args[1] {
-		case "list":
-			if !carriesOnly(args, "--status") {
-				proxyCommand(args, domainID)
-				return
-			}
-			path, err := buildPromptsListPath(args)
-			if err != nil {
-				fmt.Fprintln(os.Stderr, "Error: "+err.Error())
-				os.Exit(1)
-			}
-			run(path, "GET", nil, domainID)
-		case "generate":
-			if !carriesOnly(args, "--count", "--languages", "--instruction") {
-				proxyCommand(args, domainID)
-				return
-			}
-			activeDomainID := domainID
-			if activeDomainID == "" {
-				activeDomainID = resolveCredentials().DomainID
-			}
-			body, err := buildPromptsGenerateBody(args, activeDomainID)
-			if err != nil {
-				fmt.Fprintln(os.Stderr, "Error: "+err.Error())
-				os.Exit(1)
-			}
-			runAPI("/score/prompts", "POST", body)
-		case "create":
-			if !carriesOnly(args, "--prompt", "--prompts-json", "--language", "--stage", "--query-form", "--segment") {
-				proxyCommand(args, domainID)
-				return
-			}
-			lang := findFlag(args, "--language")
-			if lang == "" {
-				lang = "en"
-			}
-			defaults := map[string]string{
-				"language":   lang,
-				"stage":      findFlag(args, "--stage"),
-				"query_form": findFlag(args, "--query-form"),
-			}
-			segments := splitCSV(findFlag(args, "--segment"))
-
-			if raw := findFlag(args, "--prompts-json"); raw != "" {
-				body, err := buildPromptsBatchJSON(raw, defaults, segments)
-				if err != nil {
-					fmt.Fprintln(os.Stderr, "Error: "+err.Error())
-					os.Exit(1)
-				}
-				run("/prompts", "POST", body, domainID)
-				return
-			}
-
-			prompt := findFlag(args, "--prompt")
-			if prompt == "" {
-				fmt.Fprintln(os.Stderr, "Error: --prompt or --prompts-json required")
-				os.Exit(1)
-			}
-			body := buildPromptJSON(map[string]string{
-				"prompt":     prompt,
-				"language":   lang,
-				"stage":      findFlag(args, "--stage"),
-				"query_form": findFlag(args, "--query-form"),
-			}, segments)
-			run("/prompts", "POST", body, domainID)
-		case "update":
-			requireArg(args, 2, "aeo prompt update <id>")
-			if !carriesOnly(args, "--prompt", "--stage", "--query-form", "--status", "--segment") {
-				proxyCommand(args, domainID)
-				return
-			}
-			status := findFlag(args, "--status")
-			if status != "" && status != "tracked" && status != "untracked" {
-				fmt.Fprintln(os.Stderr, "Error: --status must be tracked or untracked")
-				os.Exit(1)
-			}
-			body := buildPromptJSON(map[string]string{
-				"prompt":     findFlag(args, "--prompt"),
-				"stage":      findFlag(args, "--stage"),
-				"query_form": findFlag(args, "--query-form"),
-				"status":     status,
-			}, splitCSV(findFlag(args, "--segment")))
-			run("/prompts/"+args[2], "PATCH", body, domainID)
-		case "delete":
-			requireArg(args, 2, "aeo prompt delete <id>")
-			run("/prompts/"+args[2], "DELETE", nil, domainID)
-		default:
-			proxyCommand(args, domainID)
-		}
+		proxyCommand(args, domainID)
 
 	// ── auth ──
 	case "auth":

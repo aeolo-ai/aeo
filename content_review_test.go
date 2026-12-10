@@ -2,7 +2,6 @@ package main
 
 import (
 	"encoding/json"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -189,26 +188,35 @@ func TestContentReviewValidationRejectsBeforeRequest(t *testing.T) {
 	}
 }
 
-func TestContentReviewLegacyReadCompatibility(t *testing.T) {
+func TestContentReviewGetUsesExecuteEndpoint(t *testing.T) {
 	for _, id := range []string{reviewTestID, "legacy-id"} {
 		t.Run(id, func(t *testing.T) {
 			var hits atomic.Int32
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				hits.Add(1)
-				if r.Method != http.MethodGet || r.URL.Path != "/v2/connector/domains/legacy-domain/content/"+id+"/review" {
-					t.Errorf("legacy review read changed: %s %s", r.Method, r.URL)
+				if r.Method != http.MethodPost || r.URL.Path != "/v2/connector/execute" || r.URL.RawQuery != "" {
+					t.Errorf("review read request changed: %s %s", r.Method, r.URL)
 				}
-				body, _ := io.ReadAll(r.Body)
-				if len(body) != 0 {
-					t.Errorf("legacy GET sent a body: %s", body)
+				var body struct {
+					Argv     []string `json:"argv"`
+					DomainID string   `json:"domainId"`
+				}
+				decoder := json.NewDecoder(r.Body)
+				decoder.DisallowUnknownFields()
+				if err := decoder.Decode(&body); err != nil {
+					t.Error(err)
+				}
+				wantArgv := []string{"content", "review", "get", id, "--domain", "legacy-domain"}
+				if body.DomainID != "legacy-domain" || !reflect.DeepEqual(body.Argv, wantArgv) {
+					t.Errorf("review read payload changed: %#v, want %q / legacy-domain", body, wantArgv)
 				}
 				w.Header().Set("Content-Type", "application/json")
-				_, _ = w.Write([]byte(`{"success":true,"data":"legacy workspace"}`))
+				_, _ = w.Write([]byte(`{"success":true,"data":"review workspace"}`))
 			}))
 			defer server.Close()
 			out, err := contentReviewCLI(t, server.URL, []string{"content", "review", "get", id, "--domain", "legacy-domain"})
-			if err != nil || !strings.Contains(out, "legacy workspace") || hits.Load() != 1 {
-				t.Fatalf("legacy review failed: %v, requests=%d, %s", err, hits.Load(), out)
+			if err != nil || !strings.Contains(out, "review workspace") || hits.Load() != 1 {
+				t.Fatalf("review get failed: %v, requests=%d, %s", err, hits.Load(), out)
 			}
 		})
 	}
