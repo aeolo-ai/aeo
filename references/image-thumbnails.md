@@ -128,7 +128,7 @@ Choose a reference from your uploaded images or Google Drive that meets all thre
 
 ```bash
 aeo brand products                 # id | title | price | has_image | source | added
-aeo brand product add --pdp "https://shop.example.com/products/sku-123"
+aeo brand products add --pdp "https://shop.example.com/products/sku-123"
 aeo brand products discover        # crawl the sitemap for candidate PDPs
 aeo brand products rescan          # re-scrape up to 30 PDPs to refresh media/title/image/price
 ```
@@ -181,7 +181,7 @@ Lists the domain's generated and uploaded assets. Use it to find URLs for `--sub
 
 ## CUD Rule
 
-`images generate`, `images swap`, `images upload`, `images style update`, `images set-thumbnail`, and `brand product add` all write. Show the article title, the chosen product, the sweep count and the credit cost, and ask "Proceed?" before running. See SKILL.md → "CUD Rule".
+`images generate`, `images swap`, `images upload`, `images style update`, `images set-thumbnail`, and `brand products add` all write. Show the article title, the chosen product, the sweep count and the credit cost, and ask "Proceed?" before running. See SKILL.md → "CUD Rule".
 
 ---
 

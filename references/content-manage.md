@@ -13,7 +13,7 @@ The rationale is stored in `content_history.rationale` and helps prioritize cont
 
 ---
 
-> The full `aeo content` verb set is `list | feed | get <id> | review <id> | review-run <id> --key <uuid> | review-result <id> | approval <id> | approve <id> --fingerprint <hash> --confirm | import | generate | jobs | update <id> | slug <id> <new-slug> | thumbnail <id> | preview <id> | deploy <id> | redeploy <id> | unpublish <id> | editions <id> | delete <id> | job cancel <jobId>`. This file covers list/feed/get/update/slug/preview/deploy/redeploy plus the short entries below; `content generate`/`content jobs`/`content import` live in [content-create.md](content-create.md) and `content review` in [content-review.md](content-review.md).
+> The full `aeo content` verb set is `list | feed | get <id> | review <id> | review-run <id> --key <uuid> | review-result <id> | approval <id> | approve <id> --fingerprint <hash> --confirm | import | generate | jobs | update <id> | slug <id> <new-slug> | thumbnail <id> | preview <id> | deploy <id> | redeploy <id> | unpublish <id> | editions <id> | delete <id> | jobs cancel <jobId>`. This file covers list/feed/get/update/slug/preview/deploy/redeploy plus the short entries below; `content generate`/`content jobs`/`content import` live in [content-create.md](content-create.md) and `content review` in [content-review.md](content-review.md).
 >
 > Short entries (all writes; confirm first):
 > - `content slug <id> <new-slug>`: changes a live URL (see below). Show old and new address first.
@@ -21,7 +21,7 @@ The rationale is stored in `content_history.rationale` and helps prioritize cont
 > - `content unpublish <id>`: removes a deployed article from its platform (auto-detected; `--target` to force) and resets it to draft. Live-site write.
 > - `content editions <id> --language <locale>`: writes one locale edition (production credits). Pass any family member; the canonical is resolved. Refused when that edition exists or is being written.
 > - `content delete <id>`: soft-delete (restorable). Deployed copies stay live, so `unpublish` first when the user wants them gone.
-> - `content job cancel <jobId>`: deletes a finished writing job and its events. Refused while pending/running.
+> - `content jobs cancel <jobId>`: deletes a finished writing job and its events. Refused while pending/running.
 
 ## /aeo content list — List content items
 

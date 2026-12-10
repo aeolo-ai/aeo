@@ -19,7 +19,7 @@ import (
 	"time"
 )
 
-var version = "2.3.52"
+var version = "2.3.53"
 
 // ── Config ──────────────────────────────────────────────────────────────────
 
@@ -789,7 +789,7 @@ COMMANDS:
   content       list | get <id> | review <id> | review-run <id> --key UUID | review-result <id> [--job UUID] | approval <id> | approve <id> --fingerprint <hash> --confirm | generate | jobs | update <id> | import | preview <id> | deploy <id> | redeploy <id> | strategy | topics | sources | posts
   pages         list | get <id> | create | update <id> | publish <id> | builds | comments
   images        gallery | upload | generate | swap | poll <jobId> | style | link
-  automation    schedules | schedule set | calendar
+  automation    schedules | schedules set | calendar
   reports       monthly | check <checkId> | opportunities | share | snapshot | pdf | delivery | discover
   team          show | members | invite | invitations | role <userId> | rename
   account       whoami | subscription | ledger | plans | me | feedback <message>
@@ -838,7 +838,7 @@ var subUsage = map[string]string{
                     Warnings: --force --review-token
   aliases           List brand aliases
   products          List domain catalog products
-  product add       Add a product (--pdp <url>)
+  products add      Add a product (--pdp <url>)
   glossary          Show per-locale terminology glossary
   competitors       Show brand Share-of-Voice competitors (also use 'visibility insights --lens sov')
   # from the command registry — generated, do not edit by hand
@@ -857,10 +857,10 @@ var subUsage = map[string]string{
   locations check poll  Poll a location check.
   family discover       Discover the brand family (parent, sibling, product brands) as brand setup does; save the result with brand update --family-json.
   competitors discover  Start or continue brand setup's competitor discovery; save the picks with brand update --competitors-json.
-  product update        Override a product's scraped title, image or price.
+  products update       Override a product's scraped title, image or price.
   social-links          The brand's social profile links (sameAs URLs in structured data).
   social-links set      Replace the brand's social profile links.
-  product delete        Remove a product from the catalog.
+  products delete       Remove a product from the catalog.
   products catalog      The full product catalog with sync status.
   products bulk         Add up to 50 products by PDP URL at once.
 `,
@@ -1124,7 +1124,7 @@ Types: shopify, cafe24, wordpress, vercel, linkedin, threads, reddit, instagram,
   slug                         Change an article's URL slug
   unpublish                    Remove a deployed article from its platform (shopify/blog/wordpress/cafe24/pangolingo/lawtalk, auto-detected; --target to force) and reset it to draft
   delete                       Soft-delete an article (drops out of lists; restorable)
-  job cancel                   Delete a finished writing job and its events (only when not pending/running — active jobs must finish or fail first)
+  jobs cancel                  Delete a finished writing job and its events (only when not pending/running — active jobs must finish or fail first)
   topics create                Create a manual first-class Topic
   topics demand run            Measure up to 30 stale Topics for 1 credit per batch
   topics demand poll           Read a demand measurement job and its coverage, including partial or unavailable results
@@ -1170,8 +1170,8 @@ Types: shopify, cafe24, wordpress, vercel, linkedin, threads, reddit, instagram,
   comments delete              Delete a comment thread.
   schedule                     Book timed publishing for articles (the Articles screen's schedule)
   unschedule                   Cancel booked timed publishing.
-  job stop                     Stop a writing job that is still running (content job cancel only deletes finished jobs).
-  job retry                    Retry a failed writing job with its original inputs (credit-metered).
+  jobs stop                    Stop a writing job that is still running (content jobs cancel only deletes finished jobs).
+  jobs retry                   Retry a failed writing job with its original inputs (credit-metered).
   edition manual               Add an empty locale edition to write by hand (no credits; content editions generates one).
   batch                        Change several articles at once, as the Articles screen's selection bar does.
   batch delete                 Delete several articles at once
@@ -1268,7 +1268,7 @@ Types: shopify, cafe24, wordpress, vercel, linkedin, threads, reddit, instagram,
 	"automation": `aeo automation <verb>
 
   schedules         List visibility and content automation schedules
-  schedule set      Update an automation schedule
+  schedules set     Update an automation schedule
   calendar          View upcoming scheduled runs (--month YYYY-MM)
   # from the command registry — generated, do not edit by hand
   schedules save    Save Automation schedules with every field the screen edits (per-destination target_channel_id, engines, articleLength, locales, reference, hero_sweep, research/locale task rows)

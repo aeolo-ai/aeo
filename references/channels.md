@@ -50,7 +50,7 @@ the key never rotates). Without it IndexNow (Bing/Naver/Yandex) stays `key_pendi
 Update an existing destination's URL, type, or label, and `--publish-target <id>`
 (shopify blog / wordpress category / cafe24 board, picked by the channel's
 platform). `--auto-publish` is retired and errors: whether runs publish without
-review is set per schedule (`aeo automation schedule set --track content
+review is set per schedule (`aeo automation schedules set --track content
 --autonomy auto|draft`).
 
 ```bash

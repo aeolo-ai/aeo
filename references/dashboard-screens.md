@@ -120,10 +120,11 @@ Each command below reads or changes one dashboard screen through the same route 
 
 - `aeo content unschedule --input-json '{"items":[{"content_id":"…"}]}'` — Cancel booked timed publishing. _(write)_
 
-## content job — Stop or retry writing jobs
+## content jobs — Writing jobs: list with events/config, stop, or retry
 
-- `aeo content job stop <jobId>` — Stop a writing job that is still running (content job cancel only deletes finished jobs). _(write)_
-- `aeo content job retry <jobId>` — Retry a failed writing job with its original inputs (credit-metered). _(execute)_
+- `aeo content jobs stop <jobId>` — Stop a writing job that is still running (content jobs cancel only deletes finished jobs). _(write)_
+- `aeo content jobs retry <jobId>` — Retry a failed writing job with its original inputs (credit-metered). _(execute)_
+- `aeo content jobs all [--query media=blog&active=false]` — Writing jobs as the screen lists them, with events and config.
 
 ## content edition — Hand-written locale edition
 
@@ -458,10 +459,12 @@ Each command below reads or changes one dashboard screen through the same route 
 
 - `aeo content reference jobs --media <type>` — Reference analysis jobs for one media type (visual_asset, instagram_reels, …), as the reference panels list them.
 
-## brand product — Edit or remove a product
+## brand products — Product catalog: sync, bulk import, edit, or delete
 
-- `aeo brand product update <productId> --input-json '{"title":"…","og_image_url":"…","price":"…"}'` — Override a product's scraped title, image or price. _(write)_
-- `aeo brand product delete <productId>` — Remove a product from the catalog. _(write)_
+- `aeo brand products update <productId> --input-json '{"title":"…","og_image_url":"…","price":"…"}'` — Override a product's scraped title, image or price. _(write)_
+- `aeo brand products delete <productId>` — Remove a product from the catalog. _(write)_
+- `aeo brand products catalog [--query fresh=1]` — The full product catalog with sync status.
+- `aeo brand products bulk --pdp-urls a,b` — Add up to 50 products by PDP URL at once. _(external)_
 
 ## sites request — Request an integration
 
@@ -638,10 +641,6 @@ Each command below reads or changes one dashboard screen through the same route 
 
 - `aeo content performance <id> [--days 30]` — An article's performance panel: citations, traffic, Search Console, reading.
 
-## content jobs — Writing jobs with events and config
-
-- `aeo content jobs all [--query media=blog&active=false]` — Writing jobs as the screen lists them, with events and config.
-
 ## content patch — Edit article with full editor payload
 
 - `aeo content patch <id> --input-json '{"patches":[{"find":"…","replace":"…"}],"content_format":"markdown|html","expected_updated_at":"…","apply_to_locale_family":true,"schema_types":[…],"cta":{…},"thumbnail_crop":{…}}'` — Edit an article with every field the editor saves. _(write)_
@@ -707,11 +706,6 @@ Each command below reads or changes one dashboard screen through the same route 
 ## account me — Signed-in user profile
 
 - `aeo account me` — The signed-in user: id, role, avatar, created.
-
-## brand products — Product catalog sync and bulk import
-
-- `aeo brand products catalog [--query fresh=1]` — The full product catalog with sync status.
-- `aeo brand products bulk --pdp-urls a,b` — Add up to 50 products by PDP URL at once. _(external)_
 
 ## content posts — Edit a social post
 
