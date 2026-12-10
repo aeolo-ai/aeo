@@ -185,13 +185,8 @@ Lists the domain's generated and uploaded assets. Use it to find URLs for `--sub
 
 ---
 
-## Programmatic equivalents (direct REST callers)
+## Programmatic upload
 
-- `GET  /v2/connector/domains/:domainId/products`
-- `POST /v2/connector/domains/:domainId/products` — `{ pdpUrl }`
-- `POST /v2/connector/domains/:domainId/image/upload` — `{ base64, mimeType, contentId? }`
-- `POST /v2/connector/domains/:domainId/image/swap` — `{ contentId, productId, referenceUrl, persist? }` (async → `{ jobId }`)
-- `POST /v2/connector/domains/:domainId/image/generate` — `{ prompt, model?, aspectRatio?, resolution?, count?, applyBrandStyle?, referenceUrls?, subjectReferenceUrls?, styleReferenceUrls?, styleProductIds?, subjectPolicy?, recommendFromContentId? }` (async → `{ jobs, taskIds }`)
-- `POST /v2/connector/domains/:domainId/video-generation/status` — `{ ids }` (mode-agnostic poll; backs `image poll`)
+- `POST /v2/connector/domains/:domainId/image/upload` — `{ base64, mimeType, contentId? }` (all other `image` and `brand product` commands run through `POST /v2/connector/execute`)
 
-All return `text/markdown` on success, JSON `{ code, message }` on error.
+Returns `text/markdown` on success, JSON `{ code, message }` on error.

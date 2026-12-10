@@ -118,19 +118,3 @@ The normalized manifest body is limited to 5,000 characters on new saves. Existi
 ## When to Update the Manifest
 
 Update when approved priorities, market eligibility, evidence or the next reader action change. Completing an article can change the priority queue; publishing does not require appending a changelog. Keep detailed rationale/history in linked records, and retain only current decisions in the active input. A single visibility fluctuation is a review signal, not an automatic strategy rewrite.
-
----
-
-## API Reference
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/v2/connector/domains/:domainId/strategy` | Get strategy (markdown) |
-| PUT | `/v2/connector/domains/:domainId/strategy` | Create/replace strategy |
-
-PUT body:
-```json
-{
-  "manifest": "## Reader Decision\n..."
-}
-```

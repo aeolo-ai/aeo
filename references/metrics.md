@@ -75,11 +75,3 @@ aeo diag report --command "<cmd>" [--status-code <code>] [--response-body <text>
 ```
 
 Submit command-execution diagnostics when a command fails. Required flag: `--command`. Optional: `--status-code`, `--response-body`, `--context`. Not the same as `aeo report snapshot create`, which creates a shareable report link.
-
-## Connector API
-
-| Endpoint | Method |
-|----------|--------|
-| `/v2/connector/domains/:domainId/metrics/article/:contentId` | GET |
-
-All are read-only (all token scopes).

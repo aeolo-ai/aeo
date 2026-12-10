@@ -200,12 +200,8 @@ func callConnectorOnce(path, method string, body []byte, domainOverride string) 
 	}
 
 	var reqURL string
-	if path == "/domains" {
-		reqURL = creds.APIBase + "/v2/connector/domains"
-	} else if path == "/whoami" {
+	if path == "/whoami" {
 		reqURL = creds.APIBase + "/v2/connector/whoami"
-	} else if path == "/feedback" {
-		reqURL = creds.APIBase + "/v2/connector/feedback"
 	} else if path == "/execute" {
 		// The generic command router. Domain rides in the body, not the path —
 		// injected here so it is the same `did` every other call is scoped to.
@@ -222,8 +218,6 @@ func callConnectorOnce(path, method string, body []byte, domainOverride string) 
 				}
 			}
 		}
-	} else if strings.HasPrefix(path, "/account/") {
-		reqURL = creds.APIBase + "/v2/connector" + path
 	} else {
 		if did == "" {
 			return "", fmt.Errorf("domain ID required. Set AEOLO_DOMAIN_ID or use --domain")
@@ -598,30 +592,6 @@ func applyEditionOf(body map[string]any, args []string) {
 	if v := findFlag(args, "--edition-of"); v != "" {
 		body["editionOf"] = v
 	}
-}
-
-// buildDeployBody assembles the POST /content/<id>/deploy payload.
-//
-// --target has to travel. This body carried channel_id ONLY until 2026-08-03,
-// so `aeo content deploy <id> --target wordpress --channel <wp-id>` reached the
-// server indistinguishable from a bare deploy — and the server read the missing
-// flag as a request for Shopify. That is not a failure anyone sees: on a brand
-// that also has a Shopify store the article publishes, to a site nobody chose,
-// and the command prints success. The flag was in SKILL.md the whole time; only
-// the wire was missing it.
-//
-// Empty stays empty (buildJSON drops "" fields). "not typed" and "typed
-// shopify" are different questions on the server: absent lets the named
-// channel's own type decide the destination, `shopify` asserts one.
-//
-// Shared by `content deploy` and `publish deploy` because those two are the
-// same request — they dropped the same flag together, and one body cannot
-// drift from itself.
-func buildDeployBody(args []string) []byte {
-	return buildJSON(map[string]string{
-		"channel_id": findFlag(args, "--channel"),
-		"target":     findFlag(args, "--target"),
-	})
 }
 
 // buildPromptJSON merges plain string fields with an optional segment_tags
