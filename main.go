@@ -562,8 +562,8 @@ USAGE:
   aeo <command> [subcommand] <verb> [options]
 
 COMMANDS:
-  brand         list | switch <id> | get | create | update | rescan | setup get | strategy get|update | data-source get|update | glossary | product | location | competitor
-  agent         ask <message> | approve <approval> | result get <turnId> | card get | voice | share
+  brand         list | switch <id> | get | create | update | rescan | setup get | strategy get|update | data-source get|update | glossary | voice | product | location | competitor
+  agent         ask <message> | approve <approval> | result get <turnId> | card get | share
   visibility    get | run | poll <jobId> | summary get | history list | compare get | fanout list | source list|get
   prompt        list | result get <id> | create | update <id> | delete <id> | generate | segment list
   traffic       summary get | search-console get | page list | article get <id> | detail get | journey get | google get|update
@@ -662,8 +662,6 @@ var subUsage = map[string]string{
   result get <turnId>
                     Read the answer of a turn that is still running
   card get          Read the agent home context card
-  voice get         Show agent language and tone
-  voice update      Change the agent's language and tone
   share list        List shared agent conversation links
   share create <threadId>
                     Create a share link for an agent conversation
@@ -875,7 +873,7 @@ Types: shopify, cafe24, wordpress, vercel, linkedin, threads, reddit, instagram,
                     --body, --body-file, --patch "search>>>replace" [--yes],
                     --thumbnail-url <url>, --clear-thumbnail, --target-channel, --folder)
   preview <id>      Generate preview link
-  deploy <id>       Publish approved article (--target shopify|blog|wordpress|cafe24|pangolingo, --channel <id>)
+  deploy <id>       Publish approved article (--target shopify|blog|wordpress|cafe24|pangolingo|lawtalk, --channel <id>)
   redeploy <id>     Push current article back in place (--force)
   reference analyze Analyze reference content (--url, --media, --language)
   reference style get
