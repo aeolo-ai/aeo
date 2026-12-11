@@ -68,7 +68,7 @@ every command that *reads* an external Reel/TikTok to brief an article stays liv
 
 ## Folded reads (2026-11-03)
 
-Three duplicate reads were folded into their screen-parity reads on 2026-11-03 (in the v2.4 CLI, `domain`, `diagnose`, `measure`, and `metrics` prefixes are replaced by canonical `<noun> [sub] <verb>` commands):
+Three duplicate reads were folded into their screen-parity reads on 2026-11-03 (in the v3.0 CLI, `domain`, `diagnose`, `measure`, and `metrics` prefixes are replaced by canonical `<noun> [sub] <verb>` commands):
 
 | Old read | Canonical command |
 |----------|-------------------|
