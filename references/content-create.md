@@ -15,7 +15,7 @@ article type, and any task-specific reference/tone inputs first. Track progress
 with `/aeo content job list`.
 
 `--prompt "<brief>"` is required. `--mode fast|default|deep` picks the writing
-tier and its price: 5 / 15 / 25 credits (omitted = `default`, 15).
+tier and its price: 15 / 45 / 120 credits (omitted = `default`, 45).
 
 **Writing requires a destination (AEO-531).** The destination decides wording,
 locale set, and reference policy, so it cannot be picked after the text exists:
@@ -319,7 +319,7 @@ Write the article to the approved channel requirements. Output rules:
 - **Apply the Tone Profile extracted in Step 1.5 consistently across all sections** — including heading naming, sentence length, and tone
 - **Title ≠ H1 (HARD RULE)** — These two titles must always be separate:
   - **Title** (`/aeo content import` title parameter): SEO-optimized long version (question-based, keyword-rich)
-    Example: `"How to Reapply Sunscreen During a Long Run Without Stopping — A Stick Sunscreen Guide for Runners"`
+    Example: `"How to Reapply Sunscreen on a Long Run Without Stopping"`
   - **H1** (first `#` in the body): Short and punchy reader-facing heading
     Example: `"Reapply Sunscreen Mid-Run: The Runner's Guide"`
   - The body must start with `# {H1}`, and the title text must not be repeated anywhere in the body

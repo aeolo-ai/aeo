@@ -1,7 +1,7 @@
 # Setup, Auth & Onboarding Checklist
 
 Everything needed before running GEO commands: install the CLI, authenticate,
-and walk a new brand through the seven onboarding steps.
+and walk a new brand through the six onboarding steps.
 
 ## Setup check — run before any command
 
@@ -160,7 +160,7 @@ aeo content topic create --name "레티놀 입문" --demand-token <token>
 Pass the token — it carries demand the job already measured and avoids duplicate
 provider work. Existing automatic lifecycle sweeps are platform-funded, not a
 silent customer credit charge. For saved Topics, read `aeo content topic demand get` for
-freshness and a quote; explicitly refresh with `aeo content topic demand run --max-credits 1`
+freshness and a quote; explicitly refresh with `aeo content topic demand run --max-credits 2`
 and poll with `aeo content topic demand poll <jobId>`. See [topics.md](topics.md) for
 batch limits, credit budgets, and the distinction between Topic demand and exact
 conversational Prompt volume.

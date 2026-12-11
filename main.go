@@ -679,7 +679,7 @@ var subUsage = map[string]string{
                            --engine, --check-id, --format json|markdown
   history list      Check history (--limit, default 10)
   run               Trigger a credit-metered visibility check
-                    Flags: --engines (comma-separated: chatgpt, gemini, perplexity, google-ai-mode, google-aio, amazon, naver, deepseek),
+                    Flags: --engines (comma-separated: chatgpt, perplexity, gemini, google-ai-mode, google-aio, naver, claude, meta-ai, deepseek, copilot, amazon, bing-ai-mode, naver-ai-brief, doubao, qwen, baidu-wenxin, baidu-ai-search),
                            --location KR|US|JP|TW|HK|CN|GB|ES|MX|ID|VN|TH|DE|FR|IN|SA|AE|CA|AU|IT|NL|PL|RU,
                            --limit, --prompt-ids
   poll <jobId>      Poll visibility check job status
@@ -898,7 +898,7 @@ Types: shopify, cafe24, wordpress, vercel, linkedin, threads, reddit, instagram,
   topic archive                   Archive an empty Topic; move active Prompts first
   topic restore                   Restore an archived Topic with optimistic concurrency
   topic assign                    Atomically assign 1-100 same-domain Prompts to an active Topic
-  topic demand run                Measure up to 30 stale Topics for 1 credit per batch
+  topic demand run                Measure up to 30 stale Topics for 2 credits per batch
   topic demand poll               Poll a Topic demand measurement job and its coverage
   topic candidate run             Start the demand-priced Topic candidate job (generate → price → rank, ~2-3 min)
   topic candidate poll            Poll a Topic candidate job; returns each candidate with evidence and a --demand-token

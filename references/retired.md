@@ -6,7 +6,7 @@ their output commands.** Route every content request to a blog article
 
 | Surface | Retired (HTTP 410) | Existing rows only (do not use for new work) | Instead |
 |---------|--------------------|-----------------------------------------------|---------|
-| Card news | `carousel create`, `carousel update` (2026-11-03) | none | blog article |
+| Card news | `carousel create`, `carousel update`, `carousel list\|get\|delete` (2026-11-03) | none | blog article |
 | Channel posts / Threads | `post import` (`posts import`), `post write`, `post preview`, `post approve`, `post publish` (`posts publish`), `content strategist`, `account agency-request` | none | blog article |
 | Shortform video output | `video generate`, `media generate` | none | blog article |
 
@@ -25,16 +25,15 @@ list** — they are not "confirm first" commands, they are not-at-all commands.
 
 ## Card news (carousel) — RETIRED
 
-Generation is closed server-side (HTTP 410, no credits charged); the read/cleanup
-verbs stay so existing decks remain visible and removable.
+All `carousel` commands are retired and removed from the command registry (returns 410 / error; no credits charged).
 
 | Command | What it does |
 |---------|-------------|
-| `/aeo carousel list [--limit N]` | List carousel decks that already exist for the domain |
-| `/aeo carousel get <jobId>` | Get an existing deck (slides + caption) by job ID |
+| `/aeo carousel list [--limit N]` | **RETIRED** — removed from the command registry |
+| `/aeo carousel get <jobId>` | **RETIRED** — removed from the command registry |
 | `/aeo carousel create [--topic "..."]` | **RETIRED** — returns 410. Write a blog article instead. |
 | `/aeo carousel update <jobId>` | **RETIRED** (2026-11-03) — returns an error; captions of existing decks are no longer edited |
-| `/aeo carousel delete <jobId>` | Soft-delete a deck (cancels active work; assets stay recoverable) |
+| `/aeo carousel delete <jobId>` | **RETIRED** — removed from the command registry |
 
 ## Channel posts (social distribution) — RETIRED (output only)
 
@@ -47,13 +46,13 @@ instagram / x). Do not draft, import, approve, or publish channel posts.
 
 | Command | What it does |
 |---------|-------------|
-| `/aeo content reference analyze --url <URL>` | **LIVE** (reference input) — analyze one channel/reference URL for voice evidence (`--provider blog\|threads\|tiktok\|instagram`, `--mode owned\|reference`, `--limit`). Detail: [tov-extract.md](tov-extract.md) |
+| `/aeo content reference analyze --url <URL> --media <valid_type>` | **LIVE** (reference input) — analyze one reference URL (`--media linkedin_post\|threads_post\|visual_asset\|instagram_reels\|tiktok_reels\|pinterest\|pinterest_board\|instagram_feed`, optional `--language`). Detail: [tov-extract.md](tov-extract.md) |
 | `post write` | **RETIRED** — draft a blog article instead |
 | `/aeo post import` / `aeo posts import` | **RETIRED** — do not import new channel-post drafts |
 | `/aeo post preview <id>` | **RETIRED** (2026-11-03) — returns an error |
 | `/aeo post approve <id>` | **RETIRED** (2026-11-03) — returns an error |
 | `/aeo post publish <id>` / `aeo posts publish` | **RETIRED** (2026-11-03) — returns an error. Publishing only ever reached Threads/LinkedIn |
-| `aeo content reference video` | **RETIRED** — use `aeo content reference analyze --url <URL> --media video` instead |
+| `aeo content reference video` | **RETIRED** — use `aeo content reference analyze --url <URL> --media instagram_reels` (or `tiktok_reels`) instead |
 | Legacy read/compat commands | `aeo content posts ...`, `aeo content research`, `aeo content planning`, `aeo content topic-preview`, `aeo content competitors`, `aeo content unpublish-pangolingo`, `aeo content writing` | **RETIRED** — use canonical `content reference ...`, `visibility get`, `content topic ...`, `brand competitor ...`, `content unpublish` instead |
 
 ## Shortform video output — RETIRED

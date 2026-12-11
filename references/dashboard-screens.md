@@ -162,7 +162,7 @@ Each command below reads or changes one dashboard screen through the same route 
 ## content setting — Writing inputs, web research scope, per-site review language and regulatory review, planning overview, models
 
 - `aeo content setting review-language get --channel-id <id>` — The language reviewers read one blog destination's drafts in (the brand default unless that site overrides it).
-- `aeo content setting review-language update --channel-id <id> --language <locale>` — Override the review language for one blog destination (the brand default is `brand setting update writing_review_language`). _(write)_
+- `aeo content setting review-language update --channel-id <id> --language <locale>` — Override the review language for one blog destination (the brand default is `brand setting update --input-json '{"writing_review_language":"..."}'`). _(write)_
 - `aeo content setting planning-overview get [--channel-id <id>]` — The planning overview the agent panel shows: what the next articles are built from, for the brand or one site.
 - `aeo content setting regulatory get --channel-id <id>` — One site's regulatory review setting (the brand default unless that site overrides it).
 - `aeo content setting regulatory update --channel-id <id> --input-json '{"vertical":"medical|cosmetics|legal","review":"off|annotate|annotate_fix","targetMarket":"KR","notes":"…"}'` — Override the regulatory review for one site. _(write)_

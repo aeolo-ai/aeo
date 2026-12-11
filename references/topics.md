@@ -20,15 +20,15 @@ The list includes the current `revision`. Every update, archive, and restore mus
 
 ```bash
 aeo content topic demand get
-aeo content topic demand run --max-credits 1
+aeo content topic demand run --max-credits 2
 aeo content topic demand poll <jobId>
 ```
 
 Read first: `content topic demand get` returns saved demand per active Topic, freshness, and the next batch's credit estimate. Reading and polling cost **0 credits** and never start a measurement. Add `--domain <domainId>` to scope any command explicitly.
 
-Demand is a **category/head-term proxy for a Topic**, not the exact search volume of its conversational Prompts. Keep Google monthly search volume separate from the AI demand estimate; the latter is an estimate, not an observed count of questions asked in AI engines. A missing/provider-unavailable value is `null`, never zero. Report the measurement source, market, freshness, and any partial/unavailable result alongside numbers. Do not sum overlapping Topics or reuse one Topic's volume as the volume of each Prompt.
+Demand is a **category/head-term proxy (Google monthly search volume) for a Topic**, not an observed count of questions asked in AI engines or the exact search volume of its conversational Prompts. A missing/provider-unavailable value is `null`, never zero. Report the measurement source, market, freshness, and any partial/unavailable result alongside numbers. Do not sum overlapping Topics or reuse one Topic's volume as the volume of each Prompt.
 
-Each explicit run refreshes **up to 30 stale Topics for 1 credit**. The cache lasts **30 days**. Fresh cache and reuse of an already active job cost **0 credits**. `--max-credits` is mandatory, accepts integers **0–100**, and caps this invocation's customer credit spend. `--max-credits 0` permits only zero-cost reuse; a needed paid batch is refused. A larger budget does not request more than one batch. The server enforces the budget again, including for MCP callers.
+Each explicit run refreshes **up to 30 stale Topics for 2 credits**. The cache lasts **30 days**. Fresh cache and reuse of an already active job cost **0 credits**. `--max-credits` is mandatory, accepts integers **0–100**, and caps this invocation's customer credit spend. `--max-credits 0` permits only zero-cost reuse; a needed paid batch is refused. A larger budget does not request more than one batch. The server enforces the budget again, including for MCP callers.
 
 Show the next batch estimate and use the user's authorized budget before running. Poll the returned job to a terminal outcome; job acceptance is not completed measurement. Distinguish complete, partial, and unavailable evidence, and read the refreshed snapshot before ranking Topics. If more than 30 Topics are stale, read the next quote after each batch; never loop paid runs beyond the user's total authorization.
 

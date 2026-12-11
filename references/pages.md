@@ -8,7 +8,7 @@ Access follows the **domain owner's active Custom plan** and domain membership. 
 
 Start with `aeo page access get --domain <domainId>` and `aeo page channel list --domain <domainId>`. Use returned channel UUID as `--channel-id`. Every page operation uses that domain/channel pair; every language edition has a separate page ID and revision.
 
-CLI accepts `--input-file request.json` (recommended for HTML/quotes/newlines) or `--input-json '<JSON>'`. MCP/chat uses the same `page … --input-json` commands; never put a local filename in an MCP request. Responses are JSON with a `data` envelope. Errors start with an explicit code. Stale revision/version is a conflict: re-read and reassess rather than overwriting.
+CLI accepts `--input-file request.json` (recommended for HTML/quotes/newlines) or `--input-json '<JSON>'`. In chat/agent tool calls, send the structured `pageInput` parameter on `page create|update|preview|edit` and `page build analyze|generate` instead of raw `--input-json` (over MCP, use `aeo_page_list` to read or `aeo_agent_ask` for page mutations); never put a local filename in an MCP/chat request. Responses are JSON with a `data` envelope. Errors start with an explicit code. Stale revision/version is a conflict: re-read and reassess rather than overwriting.
 
 ## Read and edit
 

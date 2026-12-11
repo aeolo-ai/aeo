@@ -62,12 +62,7 @@ You cannot click OAuth buttons or access external admin panels. For these items,
 Verify with `aeo traffic google get` (`ready` = selected). See [setup.md](setup.md).
 
 **Google Drive** (Data Source):
-```
-Share your brand content folder with this email (Viewer access):
-  geoclaw@tryaeolo.iam.gserviceaccount.com
-
-Then paste the folder URL in Writing settings (/contents/writing-settings), or tell me the URL and I'll verify it.
-```
+The legacy service-account folder share flow is retired (see [drive.md](drive.md)). Never ask users to invite a service account email or reconnect a legacy SA folder. For source documents, import individual documents in Writing sources (`/contents/writing-sources`) or via `aeo content source drive-document create --file-id <id>`.
 
 After each item, run `aeo brand setup get` to confirm completion.
 
@@ -160,7 +155,7 @@ This is the most important decision you make each day. Use this priority queue:
 - Condition: Published articles older than 30 days with declining traffic or citations
 - Update: fresh data, new examples, current dates, additional inline citations
 - Use `aeo content update <id> --patch "old>>>new"` for targeted edits
-- Why: AI engines weight recency. dateModified is a signal.
+- Why: AI engines reward substantive freshness — update facts, data, and evidence rather than editing dates alone.
 
 **Priority D — Seasonal/trending**
 - Condition: Time-sensitive opportunity aligned with brand positioning
@@ -327,9 +322,9 @@ The workflows above describe **what** to do. This section describes **when**.
 
 | Loop | Default | Cron expression | Prerequisite |
 |------|---------|-----------------|-------------|
-| Daily Content | weekdays 09:00 UTC | `0 9 * * 1-5` | Setup 7/7 ✅ |
-| Weekly Report | Monday 10:00 UTC | `0 10 * * 1` | Setup 7/7 ✅ |
-| Monthly Audit | 1st of month 10:00 UTC | `0 10 1 * *` | Setup 7/7 ✅ |
+| Daily Content | weekdays 09:00 UTC | `0 9 * * 1-5` | Setup 6/6 ✅ |
+| Weekly Report | Monday 10:00 UTC | `0 10 * * 1` | Setup 6/6 ✅ |
+| Monthly Audit | 1st of month 10:00 UTC | `0 10 1 * *` | Setup 6/6 ✅ |
 
 Register these using your runtime's scheduling mechanism. Cadence lives in the automation schedules / dispatcher — not in `brand strategy update`, which only sets the manifest. Each schedule invokes the corresponding workflow section above.
 

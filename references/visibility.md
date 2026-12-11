@@ -4,7 +4,7 @@
 
 ## /aeo visibility run — Trigger a credit-metered visibility check
 
-Run a fresh check against tracked prompts using real-time NER. This reserves production credits before work starts: 1 credit × prompt × target market × engine × the visibility schedule's repeat count (`--repeat`, default 1); `--location` collapses it to one market. Scheduled subscription-funded checks have no additional credit charge.
+Run a fresh check against tracked prompts using real-time NER. This reserves production credits before work starts: **1 credit per 3 queries** (`max(1, ceil((prompts * engines * repeat) / 3))`, where `prompts` counts each prompt × standing target market — `--location` collapses it to one market — and `repeat` comes from the visibility schedule, default 1). Scheduled subscription-funded checks have no additional credit charge.
 
 ### Step 1 — Trigger
 
@@ -21,7 +21,7 @@ aeo visibility run --location JP          # one market for this run only
 ```
 
 **Flags:**
-- `--engines <list>` — comma-separated. All plans: `chatgpt`, `gemini`, `perplexity`, `google-ai-mode`, `google-aio`. Max+: `naver`. Custom only: `amazon`, `deepseek`, `claude`. An engine outside the owner's plan is refused with the list that is available. If omitted, the terminal binary sends `chatgpt,gemini,perplexity`, except when other flags such as `--location` forward the call to the server, which (like chat/MCP) defaults to ChatGPT only. Pass `--engines` explicitly to be sure. `grok` is not supported.
+- `--engines <list>` — comma-separated. All plans: `chatgpt`, `perplexity`, `gemini`, `google-ai-mode`, `google-aio` (Free picks up to 3 per run). Team (`pro`)+: `naver`, `claude`. Ultra (`max`)+: `meta-ai`, `deepseek`, `copilot`. Custom: `amazon`, `bing-ai-mode`, `naver-ai-brief`, `doubao`, `qwen`, `baidu-wenxin`, `baidu-ai-search`. An engine outside the owner's plan is refused with the list that is available. If omitted, defaults to `chatgpt`, `google-aio`, `gemini`. `grok` is not supported.
 - `--location <code>` — measure one market for this run only (overrides the standing target markets; the cost counts one market). Codes: see [brand.md](brand.md).
 - `--limit <n>` — cap the number of prompts checked
 - `--prompt-ids <id,id>` — check only specific prompts
@@ -78,7 +78,7 @@ nothing about a trend needs them. Use `visibility get` for the latest check's de
 
 Use `aeo visibility summary get --market KR --format json` and `aeo visibility summary get --market US --format json` to inspect each market. Optional `--engine chatgpt` narrows the engine; `--check-id <UUID>` pins one completed, nonexcluded run. The default is the latest completed check with results.
 
-The read returns `state`, `checkId`, `checkedAt`, `scope`, `totalResults`, `mentionedResults`, `mentionRate`, `promptsChecked`, `byEngine`, `byMarket`, and `availableMarkets`. These are stored answer-sample counts, not the composite visibility score. Repeated samples remain separate. Actual `tested_location` determines market; unknown historical markets stay null. `empty_scope` and `no_completed_check` are distinct from a measured 0% rate. Failures return an error, never zero. No credits or new checks are used. Use the shared `aeo` execute-command tool in MCP/Mastra for this scoped read.
+The read returns `state`, `checkId`, `checkedAt`, `scope`, `totalResults`, `mentionedResults`, `mentionRate`, `promptsChecked`, `byEngine`, `byMarket`, and `availableMarkets`. These are stored answer-sample counts, not the composite visibility score. Repeated samples remain separate. Actual `tested_location` determines market; unknown historical markets stay null. `empty_scope` and `no_completed_check` are distinct from a measured 0% rate. Failures return an error, never zero. No credits or new checks are used. In the CLI or Mastra chat `aeo` tool, run `aeo visibility summary get`; over MCP (which uses the 32-tool structured IA with no generic `aeo` command tool), use `aeo_visibility_get` for the latest snapshot or `aeo_agent_ask` for a scoped breakdown.
 
 ## The AI search tab, lens by lens
 

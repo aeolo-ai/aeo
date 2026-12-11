@@ -59,13 +59,13 @@ back. A week with nothing to improve is skipped, and the schedule read says why.
 aeo site update <channel-id> --label "New Label"
 ```
 
-## /aeo seo indexing
+## /aeo seo indexing update
 
 Toggle IndexNow auto-indexing for a destination. Add `--backfill` to submit existing
 published articles.
 
 ```bash
-aeo seo indexing <channel-id> --enabled true --backfill
+aeo seo indexing update <channel-id> --enabled true --backfill
 ```
 
 Returns `keyFileUrl` and `verified`. For a `custom` channel the key file lives in the

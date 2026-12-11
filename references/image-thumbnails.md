@@ -2,7 +2,7 @@
 
 A blog cover is produced by **generating candidates and picking one**, not by describing a picture and hoping. The brand's own visual style guide steers the look; a catalog product, when there is one, is carried in as a *subject* the model must reproduce rather than invent.
 
-> **Cost**: every rendered candidate is 5 credits (`image generate`, `image swap` alike). `--sweep 4` is 20 credits. Failed renders are refunded. Tier gate: `content-create` (Starter+). `image upload`, `image gallery list`, and `brand product list` are open to any member with edit access.
+> **Cost**: `image generate` is 2 credits per rendered candidate (`--sweep 4` is 8 credits); `image swap` is 8 credits. Failed renders are refunded. Tier gate: `content-create` (Starter+). `image upload`, `image gallery list`, and `brand product list` are open to any member with edit access.
 >
 > **Size gate, every path**: images must be **≤25 megapixels** (Shopify's article-attachment limit). Enforced at `image upload`, `content update --thumbnail-url`, and on generated output. Oversized returns `IMAGE_TOO_LARGE` (HTTP 422) with the dimensions. Resize with `sips -Z 4800 <in> --out <out>`.
 
@@ -71,7 +71,7 @@ aeo image generate \
 | `--subject-ref url,url` | Reproduce these **exactly**. The WHAT slot for brands with no catalog row: a clinic's treatment room, a service's people. Max 4 — more conflicting angles measured *less* faithful, not more. |
 | `--style-ref url,url` | Lend **look only**. Outranks the stored board for this generation. Max 8. |
 | `--ref url,url` | Role-free attachments, directed by your prompt alone. Max 4. |
-| `--sweep N` | 1–8 candidates. Renders are a physical dice roll (a product can come out floating); N candidates then a pick is the operating shape, not a luxury. 5 credits each. |
+| `--sweep N` | 1–8 candidates. Renders are a physical dice roll (a product can come out floating); N candidates then a pick is the operating shape, not a luxury. 2 credits each. |
 | `--model` | `nano-banana-2-1` (default), `nano-banana-pro`, `gpt-image-2`, or `gpt-image-2-5-flare` (no `4:5`; resolution `1K`/`2K`/`4K`). 2.1 is the default since 2026-10-13: same request shape as Pro, matched or beat it on product fidelity in a four-case bench, at a quarter of the provider cost. |
 | `--aspect` / `--resolution` | Default `16:9`. Vertical surfaces want `4:5` **natively** — do not crop a 16:9 master, a crop is not a vertical composition. |
 
@@ -168,7 +168,7 @@ Lists the domain's generated and uploaded assets. Use it to find URLs for `--sub
 
 | Error contains | What to do |
 |---|---|
-| `INSUFFICIENT_CREDITS` | The sweep costs 5 credits per candidate. Lower `--sweep` or upgrade your plan. |
+| `INSUFFICIENT_CREDITS` | The sweep costs 2 credits per candidate (`image swap` costs 8 credits). Lower `--sweep` or upgrade your plan. |
 | `Product has no og_image_url` | Add the image via the dashboard product editor, `brand product rescan`, or pick another product. |
 | `Image generation provider quota exceeded` | Upstream KIE/Gemini quota — wait a minute and retry. |
 | `Image generation provider rejected the API key` | Server-side config — `aeo diag report` it. |

@@ -8,21 +8,20 @@ needs it. Do not merge analysis into `brand_context` automatically.
 
 ---
 
-## /aeo content reference analyze --url <URL>
+## /aeo content reference analyze --url <URL> --media <type>
 
 One URL per invocation. Works for both your own channels and reference/benchmark accounts.
 
 ```
-/aeo content reference analyze --url https://www.threads.com/@yourbrand.official --mode owned        ← own channel
-/aeo content reference analyze --url https://www.linkedin.com/company/yourbrand/ --mode owned        ← own channel
-/aeo content reference analyze --url https://www.threads.com/@competitor.account --mode reference    ← reference
+/aeo content reference analyze --url https://www.threads.com/@yourbrand.official --media threads_post
+/aeo content reference analyze --url https://www.linkedin.com/company/yourbrand/ --media linkedin_post
+/aeo content reference analyze --url https://www.instagram.com/reel/EXAMPLE/ --media instagram_reels
 ```
 
 **Flags:**
-- `--url` (required) — the channel/reference URL to analyze
-- `--provider blog|threads|tiktok|instagram` — override platform detection
-- `--mode owned|reference` — declare whether this is your own channel or a reference/benchmark (drives how the evidence is used in Step 2 below)
-- `--limit` — cap the number of posts analyzed
+- `--url` (required) — the reference URL to analyze
+- `--media` (required) — `linkedin_post` | `threads_post` | `visual_asset` | `instagram_reels` | `tiktok_reels` | `pinterest` | `pinterest_board` | `instagram_feed`
+- `--language` (optional) — output language code (e.g. `en`, `ko`)
 
 ### When to Use
 
@@ -39,13 +38,10 @@ URL collection and analysis; do not invoke a local browser helper, automate
 Chrome, or manually scroll and extract page text as a substitute.
 
 ```bash
-aeo content reference analyze --url <URL> --mode owned|reference [--provider <provider>] [--limit <n>]
+aeo content reference analyze --url <URL> --media <valid_type> [--language <locale>]
 ```
 
-Keep the returned job ID. After the job completes, read the stored result with
-`aeo content reference style get --url <URL>` (add `--provider` when URL inference is not
-enough). If Aeolo reports insufficient evidence or an access restriction, state
-that limitation instead of attempting a client-side login-wall workaround.
+Keep the returned job ID and poll with `aeo content reference poll <jobId>` (for destination writing voice evidence from a channel-voice run, read with `aeo content reference style get --url <URL>`, adding `--provider` when URL inference is not enough). If Aeolo reports insufficient evidence or an access restriction, state that limitation instead of attempting a client-side login-wall workaround.
 
 | URL Pattern | Platform | Data Available |
 |------------|----------|----------------|
@@ -63,7 +59,7 @@ that limitation instead of attempting a client-side login-wall workaround.
 
 ### Step 2 — Determine Context
 
-Is this the brand's own channel or a reference account? Express the decision with `--mode owned|reference` on the `content reference analyze` call.
+Is this the brand's own channel or a reference account? Use that distinction to decide how the analysis is applied in Step 4 and Step 6.
 
 | Signal | Own Channel | Reference |
 |--------|------------|-----------|
@@ -191,9 +187,9 @@ Only propose durable brand-context changes if the analysis reveals a rule that s
 ## Multiple Runs
 
 ```
-Run 1: /aeo content reference analyze --url https://threads.com/@mybrand     → Core Voice + Threads style brief
-Run 2: /aeo content reference analyze --url https://linkedin.com/company/x   → LinkedIn style brief
-Run 3: /aeo content reference analyze --url https://threads.com/@competitor   → Reference benchmark brief
+Run 1: /aeo content reference analyze --url https://threads.com/@mybrand --media threads_post       → Core Voice + Threads style brief
+Run 2: /aeo content reference analyze --url https://linkedin.com/company/x --media linkedin_post  → LinkedIn style brief
+Run 3: /aeo content reference analyze --url https://threads.com/@competitor --media threads_post    → Reference benchmark brief
 ```
 
 Each reviewed run should remain a selectable analysis/reference result. Promote

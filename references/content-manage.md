@@ -135,10 +135,10 @@ aeo content update <id> --body-file ./revised-draft.md
 
 ---
 
-## /aeo content slug <id> <new-slug> — Change an article's URL slug
+## /aeo content slug update <id> <new-slug> — Change an article's URL slug
 
 ```bash
-aeo content slug <id> best-retinol-serum-for-sensitive-skin
+aeo content slug update <id> best-retinol-serum-for-sensitive-skin
 ```
 
 The slug is normalized the way a title is (lowercase, letters and digits in any script, spaces → `-`), so you can pass what the user typed. Show the old and the new address and confirm before running — this is a write.
@@ -229,7 +229,7 @@ Use when:
 
 Target-specific notes:
 - `pangolingo` — the Korean original body is create-only on their API, so only the locale editions are pushed.
-- `wordpress` — **a post edited on the site since our last write is refused** (`[code:REMOTE_MODIFIED]`, HTTP 409 on the REST routes), with the edit time and the wp-admin URL. Every write we make fingerprints what the site holds; a mismatch means a person changed the post there. Two ways out, and you do not pick one for the user: they pull the site's version into the article from the dashboard (article → Update → "Pull their version"), or they discard it with `content redeploy <id> --force`. A post published before the fingerprint existed goes through once and is stamped.
+- `wordpress` — **a post edited on the site since our last write is refused** (`[code:REMOTE_MODIFIED]`, HTTP 409 on the REST routes), with the edit time and the wp-admin URL. Every write we make fingerprints what the site holds; a mismatch means a person changed the post there. Two ways out, and you do not pick one for the user: pull the site's version back into the article with `aeo content wordpress pull <id>` (or from the dashboard: article → Update → "Pull their version"), or discard the site's changes with `content redeploy <id> --force`. A post published before the fingerprint existed goes through once and is stamped.
 
 **Redeploy is not the deploy gate.** There is no approved-status check, and only the **Shopify** path revalidates title/meta — WordPress, Cafe24, and Pango Lingo redeploy without rechecking. When the Shopify path does refuse, the message opens `**Redeploy blocked — …**`, which the connector route does **not** map to 422: it answers HTTP 200 `{"success": true}`. Read the returned message, not the status code, before reporting a redeploy as live.
 

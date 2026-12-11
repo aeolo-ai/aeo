@@ -33,19 +33,13 @@ Period: last 30 days.
 
 ## Interpreting Results
 
-- **AI traffic**: Look for `sourceMedium` containing `chatgpt`, `perplexity`, `gemini`, or `you.com` in the traffic sources table
-- **High impressions + low clicks** = ranking but not getting clicked → improve title/meta
-- **Top queries** show what people actually search to find the article — compare with `target_keywords`
-
-## Interpreting Results
-
 - **AI traffic**: Look for `sourceMedium` containing `chatgpt`, `perplexity`, `gemini`, or `you.com` in the traffic sources table (article-level)
 - **Dark-AI leakage & proxy instrumentation**: Because mobile apps, stripped referrers, copied URLs, and zero-click answers push true AI-driven visits into `Direct` and `Organic / Branded Search`, treat explicit GA4 AI referrals strictly as a **lower bound**. Pair explicit AI referrers with: (1) a **GA4 Direct landing-page segment filtering new visitors on deep article, `/compare`, and `/pricing` URLs**, (2) **GSC Branded Search query impression/click trends**, and (3) self-reported conversion attribution ("How did you hear about us?"). Evaluate ROI on a **90-day controlled experiment / DiD cadence** alongside `k>=3` visibility variance / Flip Rate bounds (wait >=28 days post-index before scoring new articles, and segment conversion rates by funnel intent so educational traffic doesn't obscure pipeline growth).
 - **High impressions + low clicks** = ranking but not getting clicked → improve title/meta
 - **Top queries** show what people actually search to find the article — compare with `target_keywords`
 - **Site-level traffic** (`traffic search-console get`) shows overall search presence — useful for spotting new keyword opportunities and tracking GEO impact across all pages
 
-### `aeo traffic <subcommand>` — the Traffic screen, card by card
+### `aeo traffic` — the Traffic screen, card by card
 
 Each read returns what one part of the dashboard's Traffic page shows, through the same loader and window. Window: `--days 30|60|90|180|365` (ends 3 days ago, like the screen's period picker) or `--start YYYY-MM-DD --end YYYY-MM-DD`. Add `--format json` for the full payload. No credits.
 
