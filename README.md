@@ -2,20 +2,24 @@
 
 # aeo
 
-**Get your brand cited by AI search — from the terminal.**
-**AI 검색이 인용하는 브랜드를, 터미널에서.**
+**Get your brand cited by AI search, from the terminal.**
+**AI 검색이 인용하는 브랜드를 터미널에서 만듭니다.**
 
 [![Release](https://img.shields.io/github/v/release/aeolo-ai/aeo?color=black)](https://github.com/aeolo-ai/aeo/releases)
 
 </div>
 
-`aeo` is the official command-line interface for [Aeolo](https://aeolo.io), a Generative Engine Optimization platform. Track how your brand shows up in **ChatGPT, Perplexity, Gemini, and Grok**, manage the strategy + content that fixes it, and deploy directly to your channels — all without leaving your terminal.
+`aeo` is the official command-line interface for [Aeolo](https://www.aeolo.io), a Generative Engine Optimization platform. See how your brand shows up in **ChatGPT, Perplexity, Gemini, Google AI Overviews, and Google AI Mode**, manage the strategy and content that improve it, and publish to your channels without leaving the terminal.
 
-`aeo` 는 [Aeolo](https://aeolo.io) 의 공식 CLI 다. **ChatGPT, Perplexity, Gemini, Grok** 이 브랜드를 어떻게 인용하는지 추적하고, 가시성을 끌어올릴 전략·콘텐츠를 관리하고, 채널로 바로 배포하는 — 이 모든 걸 터미널에서.
+`aeo`는 [Aeolo](https://www.aeolo.io)의 공식 CLI입니다. **ChatGPT, Perplexity, Gemini, Google AI Overview, Google AI Mode**에 브랜드가 어떻게 나오는지 확인하고, 전략과 콘텐츠를 관리하고, 연결한 채널에 바로 발행합니다.
 
-> Built to be driven by AI coding agents (Claude Code, Cursor, Codex). One install, and your agent gets a full GEO toolchain. → [Use with your coding agent](#use-with-your-coding-agent)
+It is built for AI coding agents such as Claude Code, Codex, and Cursor. See [Use with your coding agent](#use-with-your-coding-agent).
 
----
+## Before you start
+
+You need an Aeolo account with a **paid plan or an active trial**. On a free plan or after a trial ends, commands that read or change brand data return a link to [billing](https://www.aeolo.io/settings/billing). Compare plans on the [pricing page](https://www.aeolo.io/lp/pricing).
+
+유료 플랜이나 진행 중인 체험이 있는 Aeolo 계정이 필요합니다. 무료 플랜과 체험이 끝난 계정에서는 브랜드 데이터를 읽거나 바꾸는 명령이 실행되지 않습니다.
 
 ## Install
 
@@ -23,102 +27,121 @@
 curl -fsSL https://skills.aeolo.io | sh
 ```
 
-Single static Go binary. No runtime dependencies. macOS + Linux, amd64 + arm64.
+Or with Homebrew:
 
-To upgrade:
+```bash
+brew install aeolo-ai/aeo/aeo
+```
+
+`aeo` is a single binary with no runtime dependencies, for macOS and Linux on amd64 and arm64. To upgrade:
 
 ```bash
 aeo update
 ```
 
-After successful commands, aeo checks for new releases at most once every 24 hours
-and prints an update notice to stderr. Checks time out after 2 seconds and failures
-are silent. Set `AEO_NO_UPDATE_CHECK=1` to disable checks and notices.
-Updates are installed only when you run `aeo update`.
+After a successful command, `aeo` looks for a new release at most once every 24 hours and prints a notice to stderr. It never updates itself. Set `AEO_NO_UPDATE_CHECK=1` to turn the check off.
 
-
-## 60-second tour
+## First commands
 
 ```bash
-aeo auth login                   # browser-based OAuth → API key in ~/.config/aeo/
-aeo brand list                   # pick a brand
-aeo brand switch <id>
+aeo auth login                       # sign in with your browser
+aeo brand list                       # find your brand's ID
+aeo brand switch <id>                # make it the default brand
 
-aeo visibility get               # last snapshot across AI engines
-aeo content list                 # what's drafted, scheduled, deployed
-aeo account subscription get     # subscription tier + production credit balance
-aeo traffic summary get --days 30 # GA4 + Search Console for the same brand
+aeo visibility get                   # latest AI search results
+aeo content list                     # drafts, scheduled and published articles
+aeo traffic summary get --days 30    # Google Analytics summary
+aeo account subscription get         # plan and remaining credits
 ```
 
-Sample output:
+To run one command for another brand, add `--domain <id>`.
+
+Example output of `aeo visibility summary get`, shortened, for a made-up brand:
 
 ```
-$ aeo visibility get
+- Visibility score: 55% (22/40 brand-bearing answers)
+- Mention rate: 44% (22/50 valid answers)
+- Distinct prompts measured: 10
 
-# aeolo.io — Visibility Snapshot
-
-| Engine     | Mentioned | Rate |
-|------------|-----------|------|
-| chatgpt    |   9/12    |  75% |
-| perplexity |   7/12    |  58% |
-| gemini     |   5/12    |  42% |
-| grok       |   4/12    |  33% |
-
-## Visibility Gaps (Not Mentioned)
-- best GEO platform for Shopify
-- how to optimize for ChatGPT citations
-- ...
-
-_Full report: https://www.aeolo.io/report/.../visibility_
+| Engine | Visibility (brand-bearing) | Mention rate (valid answers) |
+| --- | --- | --- |
+| chatgpt | 75% (6/8) | 60% (6/10) |
+| perplexity | 63% (5/8) | 50% (5/10) |
+| gemini | 50% (4/8) | 40% (4/10) |
+| google-aio | 50% (4/8) | 40% (4/10) |
+| google-ai-mode | 38% (3/8) | 30% (3/10) |
 ```
 
-## What you can do (14 domain nouns)
+Which engines you can measure depends on your plan.
 
-| Area | Commands |
-|------|----------|
-| **Brand & Strategy** | `aeo brand list / switch / get / create / update / rescan / setup get / strategy / data-source / style / glossary / product / location / competitor` |
-| **Agent** | `aeo agent ask / approve / result get / card get / voice / share` |
-| **AI Visibility** | `aeo visibility get / summary get / history list / source get / own-citation list / compare get / fanout list / run / poll` |
-| **Prompts** | `aeo prompt list / create / update / delete / result get / generate / segment list` |
-| **Traffic** | `aeo traffic summary get / detail get / journey get / event list / page list / attribution get / citation list / search-console get / article get <id> / google get` |
-| **Sites** | `aeo site list / create / update / delete / connect / disconnect / host / template / folder` |
-| **SEO & Indexing** | `aeo seo audit get / run / poll / list / indexing list / update <id> / probe get / sitemap / indexnow / trend get` |
-| **Content** | `aeo content list / get / import / generate / update / deploy / preview / review / approve / topic / source / reference` |
-| **Pages & Images** | `aeo page list / get / create / update / edit / publish` · `aeo image generate / poll / upload / gallery list / swap / thumbnail update` |
-| **Automation, Reports, Team** | `aeo automation schedule list / update / calendar get` · `aeo report share create / pdf create / snapshot create / monthly get / discover` · `aeo team get / member / invitation` |
-| **Account & Diagnostics** | `aeo account get / subscription get / ledger list / plan list / feedback create` · `aeo diag report` · `aeo screen list [<noun>]` · `aeo auth login / status / logout` |
+## What you can do
 
-Production actions reserve and capture Aeolo credits server-side. Failed background jobs are refunded by the worker finalizers. Manual visibility checks cost 2 credits per prompt × target market × engine × repeat; scheduled subscription-funded checks have no additional credit charge. Site audit starts at 3 credits per 5 pages. Other action prices are quoted by the server before execution.
+| Area | Start with |
+|---|---|
+| Brand and strategy | `aeo brand get`, `aeo brand update`, `aeo brand strategy get`, `aeo brand voice get`, `aeo brand competitor list` |
+| Ask the Aeolo agent | `aeo agent ask "<question>"`, `aeo agent approve`, `aeo agent result get` |
+| AI visibility | `aeo visibility get`, `aeo visibility run`, `aeo visibility compare get`, `aeo visibility own-citation list` |
+| Prompts | `aeo prompt list`, `aeo prompt create`, `aeo prompt result get <id>` |
+| Traffic | `aeo traffic summary get`, `aeo traffic page list`, `aeo traffic search-console get` |
+| Sites | `aeo site list`, `aeo site create`, `aeo site connect <id>`, `aeo site template get` |
+| SEO and indexing | `aeo seo audit get`, `aeo seo audit run`, `aeo seo indexing list`, `aeo seo sitemap get` |
+| Content | `aeo content list`, `aeo content import`, `aeo content generate`, `aeo content review get <id>`, `aeo content deploy <id>` |
+| Pages (Custom plan) | `aeo page list`, `aeo page create`, `aeo page publish <id>` |
+| Images | `aeo image generate`, `aeo image upload`, `aeo image gallery list` |
+| Automation | `aeo automation schedule list`, `aeo automation calendar get` |
+| Reports | `aeo report monthly get`, `aeo report share create`, `aeo report pdf create` |
+| Team and account | `aeo team get`, `aeo team member list`, `aeo account get`, `aeo account ledger list` |
 
-Run `aeo --help` for the complete reference, or `aeo <command> --help` for detail on any verb.
+Run `aeo --help` for every command group and `aeo <command> --help` for its flags. The [CLI docs](https://www.aeolo.io/docs/cli/overview) cover each area in depth.
+
+## Credits
+
+Reading data is free. Visibility checks, article writing, images, and site audits use the monthly credits in your plan, including the ones that run on a schedule.
+
+```bash
+aeo visibility quote get             # cost of a visibility check, before you run it
+aeo account ledger list              # what was charged and refunded
+```
+
+Current amounts are in [Credits and risk](https://www.aeolo.io/docs/concepts/credits-and-risk-levels).
+
+The CLI runs what you type. It does not ask again before a command that spends credits or publishes, so have your agent confirm those with you first.
 
 ## Use with your coding agent
 
-`aeo` ships an [agent skill](SKILL.md) that turns your coding agent into a full GEO co-pilot. Install it once with `npx skills add aeolo-ai/aeo` — it lands in every skills-compatible agent on your machine (Claude Code, Codex, Cursor, …); see [SKILL.md](SKILL.md) for the trigger phrases — then ask in plain language:
-
-```
-> 우리 브랜드 가시성 어때?
-> Show me where ChatGPT misses aeolo.io.
-> Write a 1500-word article about GEO best practices and deploy it to Shopify.
-```
-
-The agent picks the right `aeo` commands, parses results, and chains them into multi-step workflows. Same pattern works in Cursor, Codex CLI, and any agent that can call shell commands — `aeo` outputs clean Markdown / JSON specifically so it can be consumed by an LLM downstream.
-
-## How auth works
-
-`aeo auth login` opens a browser device-flow against [Aeolo](https://www.aeolo.io). On success, an API key is written to `~/.config/aeo/config.json` and used as a Bearer token on all subsequent calls. No telemetry, no background processes — every command is a single HTTPS request to the Aeolo API.
-
-To use a non-default API base (self-hosting, staging):
+Install the [agent skill](SKILL.md) once. It works in Claude Code, Codex, Cursor, and other agents that support skills:
 
 ```bash
-aeo auth login --api-base https://api.example.com
-# or via env
-AEOLO_API_BASE=... AEOLO_API_KEY=... aeo account whoami
+npx skills add aeolo-ai/aeo
 ```
+
+Then ask in plain language:
+
+```
+우리 브랜드가 AI 검색에 얼마나 나와?
+Show me the questions where ChatGPT leaves us out.
+Write an article for our top buying question and save it as a draft.
+```
+
+The agent picks the commands and reads the results. Output is Markdown, and many commands also take `--format json`.
+
+## Sign-in and data
+
+`aeo auth login` opens your browser to approve the sign-in. The CLI then stores a session in `~/.config/aeo/config.json` and renews it for you. `aeo auth logout` removes it.
+
+For scripts and CI, create an API token in Aeolo under Settings, Developer, and set it as an environment variable:
+
+```bash
+AEOLO_API_KEY=<token> AEOLO_DOMAIN_ID=<brand id> aeo content list
+```
+
+The CLI has no usage analytics and runs nothing in the background. It sends your commands and its version number to the Aeolo API, and the update check above goes to GitHub.
+
+The agent skill tells your agent to report failed commands to Aeolo with `aeo diag report`. A report contains the command, the status code, and the error text. Tell your agent not to send them if you prefer.
 
 ## Feedback
 
-Open an [issue](https://github.com/aeolo-ai/aeo/issues), or send feedback inline:
+Open an [issue](https://github.com/aeolo-ai/aeo/issues), or send it from the terminal:
 
 ```bash
 aeo account feedback create "your message here"
@@ -126,8 +149,6 @@ aeo account feedback create "your message here"
 
 ## About this repository
 
-This repository distributes `aeo`: the installer, the agent skill, and the
-release binaries. The CLI source code is not published here.
+This repository distributes `aeo`: the installer, the agent skill, and the release binaries. The CLI source code is not published here.
 
-The files in this repository are available under the
-[Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution.
+The files in this repository are available under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution.
