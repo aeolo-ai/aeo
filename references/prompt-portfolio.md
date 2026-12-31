@@ -6,13 +6,9 @@ Prompt set — recover a shrunk portfolio, swap categories, or hit an exact targ
 count — because it previews an exact diff and gets explicit confirmation *before*
 any write.
 
-> **Why this exists.** `aeo prompt generate` proposes *and* mutates in one shot: it
-> saves straight to `tracked`, its `--count` is a generation hint (not an exact
-> contract), and it computes no keep/retire/replace diff. Run against a live
-> portfolio it has shrunk a real one 30 → 14 (AEO-208/AEO-212). Never use
-> `prompt generate` to clean up or restructure a live portfolio, and never
-> bulk-untrack existing Prompts without the full plan below. `prompt generate` is
-> safe only to seed a brand-new/empty portfolio.
+> **Why this exists.** Rewriting a live set in one shot once shrank a real portfolio
+> 30 → 14 (AEO-208/AEO-212). Never bulk-untrack existing Prompts without the full plan
+> below.
 
 ## Input
 
@@ -72,7 +68,7 @@ Rules:
 For the proposed final set, check:
 
 - **Validity** — each Prompt is a real, non-leading, brand-answerable question with a
-  clear Topic fidelity.
+  clear Topic fidelity. Reuse the judgment model in [prompt-audit.md](prompt-audit.md).
 - **Duplication** — no two tracked Prompts are near-duplicates (same intent /
   paraphrase). Drop or merge before preview.
 - **Claim safety** — no Prompt asserts or presupposes a claim the brand can't support

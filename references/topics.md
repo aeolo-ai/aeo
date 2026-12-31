@@ -32,7 +32,7 @@ Each explicit run refreshes **up to 30 stale Topics for 2 credits**. The cache l
 
 Show the next batch estimate and use the user's authorized budget before running. Poll the returned job to a terminal outcome; job acceptance is not completed measurement. Distinguish complete, partial, and unavailable evidence, and read the refreshed snapshot before ranking Topics. If more than 30 Topics are stale, read the next quote after each batch; never loop paid runs beyond the user's total authorization.
 
-Existing automatic lifecycle sweeps remain **platform-funded**; creating/editing Topics must not be described as silently charging a customer for these sweeps. Provider costs are tracked internally and are separate from the customer credit tariff. Candidate generation has its own workflow: preserve its signed `--demand-token` when creating the selected Topic to reuse already measured evidence.
+Existing automatic lifecycle sweeps remain **platform-funded**; creating/editing Topics must not be described as silently charging a customer for these sweeps. Candidate generation has its own workflow: preserve its signed `--demand-token` when creating the selected Topic to reuse already measured evidence.
 
 ## Create and update
 

@@ -11,7 +11,7 @@ These are available to all aeo users without configuration:
 | Brand Context | `aeo brand get` | Value proposition, key features, competitors |
 | Published Content | `aeo content list --status=published` | Existing articles (avoid overlap, find cross-link targets) |
 | Visibility Data | `aeo visibility get` | Prompts won and lost, Share of Voice, competitors |
-| Next topic | `aeo content topic next` | Daily GEO thesis analysis (`new`/`improve`/`hold` candidates from AI search/citation evidence, existing articles, and channel rules; reuses today's snapshot unless `--force-refresh true`; free, read-only) |
+| Next topic | `aeo content topic next` | Daily GEO thesis analysis (`new`/`improve`/`hold` candidates from AI search/citation evidence, existing articles, and channel rules; one analysis a day; free, read-only) |
 
 ## Custom sources (per-domain)
 

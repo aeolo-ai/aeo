@@ -98,7 +98,7 @@ The keys in `--voice-json` match what `brand get` prints (Tone / Voice / Do
 
 ### brand_context template
 
-Keep canonical identity in the brand profile, product/service details in the catalog and supporting documents, voice in voice settings, and priorities in strategy. `brand_context` holds durable supplemental facts and scoped corrections that those fields cannot represent.
+Use [writing-inputs.md](writing-inputs.md) for input ownership. Keep canonical identity in the brand profile, product/service details in the catalog and supporting documents, voice in voice settings, and priorities in strategy. `brand_context` holds durable supplemental facts and scoped corrections that those fields cannot represent.
 
 ```markdown
 ## Supplemental brand facts
@@ -120,41 +120,19 @@ Replace placeholders before saving. Do not paste tone/reference dumps, strategy,
 ```bash
 aeo prompt list
 aeo prompt list --status tracked
+aeo prompt list --limit 50 --offset 50
 ```
 
 > Always pass `list`: `aeo prompt list`.
 
-Response: `text/markdown` — table grouped by stage (foundational → comparison → use-case → implementation), showing language, query form, prompt text, visibility score, and last checked date.
+Response: `text/markdown`. First what the whole set is made of (stage, language, market, form, and how many questions say the brand's own name), then a table grouped by stage (foundational → comparison → use-case → implementation), showing language, query form, prompt text, visibility score, and last checked date.
 
-Optional filter: `--status tracked|untracked`. Omit it to list both statuses.
+Optional filter: `--status tracked|untracked`. Omit it to list the tracked ones. Judge the set by the make-up line, not by the first rows.
 
 After displaying:
 - Note which stages are sparse or have low visibility scores
 - Suggest adding prompts where coverage is thin
 - If no prompts exist, prompt the user to add foundational ones first
-
----
-
-## /aeo prompt generate — Generate and save a prompt set
-
-```bash
-aeo prompt generate
-aeo prompt generate --count 12 --languages en,ko --instruction "Prioritize comparison prompts."
-```
-
-Generates a stage-balanced CEP prompt set from the active domain's saved brand context and immediately persists the result as tracked Prompts. This is free, but it is still a write action: show the requested languages/count/instruction and get explicit confirmation before running it.
-
-Accepted flags:
-
-| Flag | Type | Notes |
-|------|------|-------|
-| `--count` | positive integer | Generation hint, not a hard cap; the server keeps the set stage-balanced |
-| `--languages` | comma-separated language codes | Omit to use the domain's primary language |
-| `--instruction` | string | Extra generation guidance |
-
-The terminal binary calls the dashboard's authenticated `POST /score/prompts` REST endpoint directly. The agent command uses the connector surface; both reach the same server-side generation and persistence implementation.
-
-If the command reports `Run brand analysis first`, complete Brand Understanding before retrying. After success, review the generated set with `aeo prompt list` before starting a visibility check.
 
 ---
 
@@ -269,4 +247,5 @@ brand is persisted in `~/.config/aeo/config.json`.
 aeo seo audit get
 ```
 
-Response: `text/markdown` — audit scores and recommendations.
+Response: `text/markdown` — audit scores and recommendations. See
+[geo-strategy.md](geo-strategy.md) for how to interpret audit data.

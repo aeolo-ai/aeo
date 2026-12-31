@@ -13,7 +13,9 @@ The rationale is stored in `content_history.rationale` and helps prioritize cont
 
 ---
 
-> The full `aeo content` verb set is `list | feed get | get <id> | review get <id> | review run <id> --key <uuid> | review result get <id> | approval get <id> | approve <id> --fingerprint <hash> --confirm | import | generate | job list | update <id> | slug update <id> <new-slug> | preview <id> | deploy <id> | redeploy <id> | unpublish <id> | edition create <id> | delete <id> | job delete <jobId>`. This file covers list/feed/get/update/slug/preview/deploy/redeploy plus the short entries below; `content generate`/`content job list`/`content import` live in [content-create.md](content-create.md) and `content review get` in [content-review.md](content-review.md).
+> The full `aeo content` verb set is `list | feed get | get <id> | review get <id> | review run <id> --key <uuid> | review result get <id> | approval get <id> | approve <id> --fingerprint <hash> --confirm | import | generate | job list | update <id> | slug update <id> <new-slug> | preview <id> | deploy <id> | redeploy <id> | unpublish <id> | edition create <id> | delete <id> | job delete <jobId> | publication list`. This file covers list/feed/get/update/slug/preview/deploy/redeploy plus the short entries below; `content generate`/`content job list`/`content import` live in [content-create.md](content-create.md) and `content review get` in [content-review.md](content-review.md).
+>
+> **"Why didn't my article go up?"** Read `content publication list` first (`--id <id>` for one article). It gives the one thing that stops each article and what to do about it. `outcome_unknown` means the site failed in the middle of publishing: do not publish again until someone has looked for the post in the site's admin, or it may go up twice.
 >
 > Short entries (all writes; confirm first):
 > - `content slug update <id> <new-slug>`: changes a live URL (see below). Show old and new address first.
@@ -26,15 +28,16 @@ The rationale is stored in `content_history.rationale` and helps prioritize cont
 ## /aeo content list — List content items
 
 ```bash
-aeo content list [--status=draft|review|published] [--limit=N] [--offset=N]
+aeo content list [--search "<words>"] [--status=draft|review|published] [--limit=N] [--offset=N]
 ```
 
 Optional filters:
+- `--search` — words in the title or the text, title matches first. The way to find "the article about X"
 - `--status` — filter by status (comma-separated OK: `--status=draft,review`)
 - `--limit` — max items to return (default: 20, max: 200)
 - `--offset` — skip first N items (default: 0, for pagination)
 
-Response: `text/markdown` — table with `id`, title, status, type, words, keywords, meta description, date. Includes total count (e.g., "Showing 20 of 61"). Use `--limit=20 --offset=20` for page 2.
+Response: `text/markdown` — table with `id`, title, status, type, words, keywords, meta description, date. Includes total count (e.g., "Showing 20 of 61"). Use `--limit=20 --offset=20` for page 2. Articles written for an outside medium are not in it, and neither are their translations that nobody published.
 
 ---
 

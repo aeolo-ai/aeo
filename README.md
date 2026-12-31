@@ -78,7 +78,7 @@ Which engines you can measure depends on your plan.
 
 | Area | Start with |
 |---|---|
-| Brand and strategy | `aeo brand get`, `aeo brand update`, `aeo brand strategy get`, `aeo brand voice get`, `aeo brand competitor list` |
+| Brand and strategy | `aeo brand get`, `aeo brand update`, `aeo brand strategy get`, `aeo brand competitor list` |
 | Ask the Aeolo agent | `aeo agent ask "<question>"`, `aeo agent approve`, `aeo agent result get` |
 | AI visibility | `aeo visibility get`, `aeo visibility run`, `aeo visibility compare get`, `aeo visibility own-citation list` |
 | Prompts | `aeo prompt list`, `aeo prompt create`, `aeo prompt result get <id>` |
@@ -90,7 +90,7 @@ Which engines you can measure depends on your plan.
 | Images | `aeo image generate`, `aeo image upload`, `aeo image gallery list` |
 | Automation | `aeo automation schedule list`, `aeo automation calendar get` |
 | Reports | `aeo report monthly get`, `aeo report share create`, `aeo report pdf create` |
-| Team and account | `aeo team get`, `aeo team member list`, `aeo account get`, `aeo account ledger list` |
+| Team and account | `aeo team get`, `aeo team invite`, `aeo account get`, `aeo account ledger list` |
 
 Run `aeo --help` for every command group and `aeo <command> --help` for its flags. The [CLI docs](https://www.aeolo.io/docs/cli/overview) cover each area in depth.
 

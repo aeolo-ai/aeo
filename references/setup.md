@@ -83,7 +83,7 @@ Returns an onboarding status checklist aligned with the dashboard Brand Setup vi
 | 1 | Brand family & aliases | `aeo brand alias list`, then `aeo brand update --family-json '[...]'` |
 | 2 | Market & language | `aeo brand update --markets ko-KR,en-US` |
 | 3 | Topics | `aeo content topic candidate run` → `aeo content topic create` |
-| 4 | Prompts | `aeo content topic prompt run` |
+| 4 | Prompts | `aeo prompt generate` |
 | 5 | First visibility check | `aeo visibility run` |
 | 6 | Somewhere to publish | `aeo site create --url <site>` |
 
@@ -166,6 +166,11 @@ batch limits, credit budgets, and the distinction between Topic demand and exact
 conversational Prompt volume.
 
 
+> `aeo content topic candidate run` is NOT `/aeo content topic suggest`. The latter is an
+> agent-only workflow where you read live context and judge a 3–5 Topic
+> architecture ([topic-suggest.md](topic-suggest.md)). Same word, different
+> product.
+
 ### 4. Prompts
 
 The dashboard's onboarding has its own question step: the user reviews 30
@@ -176,19 +181,13 @@ wants to review questions one by one, send them to the dashboard
 below first: they would save a different, unreviewed set.
 
 ```bash
-aeo content topic prompt run                     # then:
-aeo content topic prompt poll <jobId>
+aeo prompt generate                     # then:
+aeo prompt poll <jobId>
 ```
 
 Writes tracked Prompts for every active Topic that has none yet — 20~30 per run,
 capped by the plan's remaining slots. Progressive: run it again and it targets
 whatever is still empty.
-
-🚨 **Do not use `aeo prompt generate` for this step.** That is the FLAT
-generator: it writes prompts with no `topic_id`, so the Topics you just
-confirmed stay empty while unattached rows pile up beside them. `prompt
-generate` seeds a brand-level set on a domain with no Topics; `content topic
-prompt run` is the onboarding step.
 
 ### 5. First visibility check
 
@@ -226,6 +225,31 @@ selected turns the status dots green while every read still returns nothing.
 The OAuth grant itself needs a browser. If `google get` reports not connected, ask
 the user to connect Google in the dashboard on Traffic (`/traffic-analysis`) or at
 `/connect/google?domain=<domain id>`; you cannot do it from here.
+
+### No GA4 yet
+
+Without GA4 nobody can say how many inquiries the site gets. When the owner asks about visitors,
+inquiries or results and it is missing, offer to set it up in **their own** Google account. Each step
+waits for their yes, and needs a browser where they are signed in to Google.
+
+1. **Look first.** `aeo seo onpage get --url <home page>`: `measurement` lists `ga4` and `tagManager`.
+   A tag that nobody here can read belongs to a teammate or an agency. Get access to that one, because
+   a second property starts from zero.
+2. **Create** the property and the web stream at analytics.google.com, with the time zone and currency
+   of the country they sell in and enhanced measurement on. An account that is new to Analytics must
+   accept Google's terms. The owner reads and presses that button.
+3. **Put the tag in one place**: the Google Analytics field of the site builder, the Tag Manager
+   container the site already loads, or else the head all pages share. Twice counts every visit twice. Load it through the consent tool when there is one.
+   Search Console can then confirm who owns the site by that tag.
+4. **Choose two or three things that count**, such as a sent form, a chat, a booking or an order. GA4
+   already records links to another site (`click` with `link_url`) and many forms (`form_submit`).
+   Create a named event from that record and mark it as a key event. Add code only for what GA4 does
+   not record, often a phone number.
+5. **See one arrive** in the Realtime report before you say it works. A new tag can take half an hour, a
+   new event more than an hour, ordinary reports a day or two.
+
+Then connect Google and pick the property as above. The key events become the conversions Aeolo reads.
+Use `aeo traffic conversion-event update` only to count something else.
 
 ## After setup
 

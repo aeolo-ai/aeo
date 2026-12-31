@@ -118,12 +118,11 @@ aeo content list --status=published --limit=20   # What already exists?
 2. **Existing articles to improve**: questions where an owned article already exists and concrete gaps justify improving it instead of writing a duplicate.
 3. **Held / out of scope**: questions filtered out for insufficient brand grounding or scope mismatch.
 
-It reuses today's cached daily snapshot unless `--force-refresh true` is passed (requires editor access; viewers read the latest cached snapshot). Scope a destination site with `--channel-id <uuid>`, or override locale/market with `--language <locale>` / `--market KR|US|JP|TW|CN|GB`.
+The analysis runs once a day for each language and site, and everyone reads that result (starting it needs editor access; viewers read the latest one). Scope a destination site with `--channel-id <uuid>`, or override locale/market with `--language <locale>` / `--market KR|US|JP|TW|CN|GB`.
 
 It returns no candidates in two cases — the domain has no tracked prompts or eligible sources yet (use
-`aeo content topic candidate run` + `aeo content topic create` + `aeo content topic prompt run` when Topics exist, or
-`aeo prompt portfolio` / `aeo prompt create`; avoid bare `prompt generate` on a populated
-set), or every candidate overlaps an existing article or is held (`improve` / `hold`). The second is a real answer: improve the listed existing article instead of writing a duplicate.
+`aeo content topic candidate run` + `aeo content topic create` + `aeo prompt generate` when Topics exist, or
+`aeo prompt portfolio` / `aeo prompt create`), or every candidate overlaps an existing article or is held (`improve` / `hold`). The second is a real answer: improve the listed existing article instead of writing a duplicate.
 
 ### Step 2: Decide what to write
 
@@ -160,13 +159,14 @@ This is the most important decision you make each day. Use this priority queue:
 
 Before writing, read:
 - [content-create.md](content-create.md) — writing guidelines and pre-flight checklist
+- [geo-strategy.md](geo-strategy.md) — GEO optimization principles
 - The brand's `brand_context` via `aeo brand get`
 - Task-specific reference analysis or sample copy only when the user explicitly selected/provided it
 
 Default external-agent path: write locally, then import with `aeo content import`. Use `aeo content generate` only when the user explicitly wants Aeolo to run a server-side paid generation job. Key requirements:
-- Under the `standard` reference policy, cite sources as inline links; import has no source-count floor (see [data-access.md](data-access.md))
+- Apply [writing-policy.md](writing-policy.md). Under the `standard` reference policy, cite sources as inline links; import has no source-count floor (see [data-access.md](data-access.md))
 - Answer the question early; FAQ only for supported adjacent questions
-- Article type matches the reader's decision
+- Article type matches the gap pattern (see geo-strategy.md for the mapping)
 
 After writing, import as draft:
 ```bash
@@ -178,7 +178,7 @@ aeo content import --title "..." --body "..." --type blog --keywords "k1,k2,k3"
 Check the article against this list. If any item fails, fix it before deploying.
 
 - [ ] Answer delivered early?
-- [ ] Every claim traces to a source you read (inline links under the `standard` reference policy)?
+- [ ] Sources meet [writing-policy.md](writing-policy.md) (inline links under the `standard` reference policy)?
 - [ ] Brand mentioned in context (not forced)?
 - [ ] No factual claims without source?
 - [ ] Length follows supported depth or an explicit request (no fixed word count)?
@@ -250,7 +250,7 @@ Compare this week vs last week across three dimensions:
 - Underperformers: Published >14 days with zero traffic → check: is it indexed? Is the meta description compelling? Is the topic too competitive?
 - High impressions + low CTR → meta description or title needs work
 
-**Engine-specific patterns:**
+**Engine-specific patterns (see [geo-strategy.md](geo-strategy.md)):**
 - **ChatGPT weak** → Check `OAI-SearchBot`/`ChatGPT-User` SSR access, Bing indexing + IndexNow submission (used by Bing/Copilot/OpenAI search lanes alongside Google top SERP overlap), Shopify/OpenAI merchant product feeds, and independent third-party editorial/comparison corroboration.
 - **Google AIO / AI Mode weak** → Check `Googlebot` crawl/index gate (distinct from `Google-Extended`, which controls Gemini model training opt-out only — never grounding), Google Merchant Center price/stock parity for commerce queries, YouTube reviews/walkthroughs, and authentic Reddit/community discussions.
 - **Perplexity weak** → Check `PerplexityBot` access, Sonar freshness/recency decay via substantive factual/data updates (never fake date-bumping), inline multi-source citation clarity, and authentic practitioner forum corroboration.

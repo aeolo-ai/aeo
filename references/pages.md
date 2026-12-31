@@ -2,11 +2,11 @@
 
 Pages are a separate HTML workspace, not article content. Use `aeo page` for PDPs, product comparisons, ingredients and routines. Do not import PDP HTML as an article or use `site template update` to modify a page: the latter changes captured site chrome.
 
-Access follows the **domain owner's active Custom plan** and domain membership. Your personal plan is irrelevant. Members can read and comment. Owners/editors can create, edit, translate, change review state, publish a reviewed revision, ask the comment agent and accept its proposal. Viewers can reply and resolve/reopen/delete their own threads. Staff retain support access. Private edits do not publish or request indexing.
+Access follows the **domain owner's active Custom plan** and domain membership. Your personal plan is irrelevant. Members can read and comment. Owners/editors can create, edit, change review state, publish a reviewed revision, ask the comment agent and accept its proposal. Viewers can reply and resolve/reopen/delete their own threads. Staff retain support access. Private edits do not publish or request indexing.
 
 ## Scope and data
 
-Start with `aeo page access get --domain <domainId>` and `aeo page channel list --domain <domainId>`. Use returned channel UUID as `--channel-id`. Every page operation uses that domain/channel pair; every language edition has a separate page ID and revision.
+Start with `aeo page channel list --domain <domainId>`. Use returned channel UUID as `--channel-id`. Every page operation uses that domain/channel pair; every language edition has a separate page ID and revision.
 
 CLI accepts `--input-file request.json` (recommended for HTML/quotes/newlines) or `--input-json '<JSON>'`. In chat/agent tool calls, send the structured `pageInput` parameter on `page create|update|preview|edit` and `page build analyze|generate` instead of raw `--input-json` (over MCP, use `aeo_page_list` to read or `aeo_agent_ask` for page mutations); never put a local filename in an MCP/chat request. Responses are JSON with a `data` envelope. Errors start with an explicit code. Stale revision/version is a conflict: re-read and reassess rather than overwriting.
 
@@ -24,8 +24,7 @@ PageDraftInput fields: `channelId`, `title`, `slug` (no extension), `kind` (`pro
 
 ## Languages and review
 
-- `page edition create <sourcePageId>` with `{ "expectedRevision": N, "locale": "ko" }` creates an empty edition. English is the source language.
-- `page build translate <targetPageId>` with `{ "expectedRevision": N }` starts its translation. Poll `page build edition get <targetPageId>` or `page build get <jobId>`. For a failed job, an explicit retry passes its `retryOf` ID.
+- A new language edition and its translation are started on the Pages screen.
 - `page review <pageId>` with `{ "expectedRevision": N, "state": "draft|in_review|reviewed", "sourceFingerprint": "…" }`. Non-English review requires the current English fingerprint. Review does not publish.
 - `page trash <pageId>` / `page restore <pageId>` with `{ "expectedRevision": N }` are recoverable; no permanent deletion command.
 
@@ -58,10 +57,9 @@ All commands require `--page-id <pageId>` and `--channel-id <channelId>`.
 
 ## Generate from product evidence
 
-- `page research list|get <jobId>|run --product-id <productId>`. Start input: `{ "id": "<UUID>", "locale": "en" }`.
-- `page build list|get <jobId>`
-- `page build analyze` input: `{ "id": "<UUID>", "sourceUrl": "https://…", "locale": "en", "targetQuestion": "…", "productId": "…", "researchJobId": "…" }` (last three optional).
+- `page build get <jobId>`
+- `page build analyze` input: `{ "id": "<UUID>", "sourceUrl": "https://…", "locale": "en", "targetQuestion": "…", "productId": "…" }` (last two optional).
 - `page build generate <analysisJobId>` input: `{ "id": "<UUID>", "questionId": "<returned question ID>" }`.
 - `page build apply <generationJobId>` saves the completed result as a private draft.
 
-Generation/research/translation invoke server AI work: use only when requested. Do not repeat a pending job. Reuse the same creation UUID for transport retries, poll the existing job, and inspect its evidence/claims before requesting review. Neither completion nor reviewed status proves publication, indexing or AI citation.
+Generation invokes server AI work: use only when requested. Do not repeat a pending job. Reuse the same creation UUID for transport retries, poll the existing job, and inspect its evidence/claims before requesting review. Neither completion nor reviewed status proves publication, indexing or AI citation.

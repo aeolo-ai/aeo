@@ -17,7 +17,7 @@ index → citation closes inside the product.
 
 > **Only output generation is retired — reference input is fully live.** Analyzing
 > someone else's Reel, TikTok, or post as *reference* to brief a blog article is
-> unaffected: `content reference analyze`, `content reference tone run|list|get`,
+> unaffected: `content reference analyze`, `content reference tone run|list`,
 > `image poll` (reads visual generation jobs by ID; video analysis itself is synchronous), `content reference style get` all stay. Legacy output commands (`aeo posts import`, `aeo posts publish`, `aeo media generate`, `aeo account agency-request`, `aeo content strategist`) are also removed.
 
 The retired writes are deliberately **absent from the skill's CUD confirmation
@@ -42,7 +42,7 @@ never landed, so the loop never closed. The `post` group is platform-agnostic, s
 the retirement covers every platform it served (threads / linkedin / reddit /
 instagram / x). Do not draft, import, approve, or publish channel posts.
 
-> The `content posts` surface is retired; reference analysis lives under `content reference analyze` / `content reference tone run|list|get` / `content reference style get`.
+> The `content posts` surface is retired; reference analysis lives under `content reference analyze` / `content reference tone run|list` / `content reference style get`.
 
 | Command | What it does |
 |---------|-------------|
